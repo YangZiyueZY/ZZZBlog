@@ -4,7 +4,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
 import { authorInfo, siteConfig, withBase } from './src/config/site.ts'
-import { renderRss } from './scripts/rss'
+import { renderRss } from './scripts/rss.ts'
 
 const contentRoutes: string[] = (() => {
   try {
@@ -28,6 +28,9 @@ export default defineConfig({
     },
   },
   define: {
+    // 把部署路径注入客户端代码（Node 脚本走 process.env，见 src/config/site.ts）
+    __SITE_BASE__: JSON.stringify(siteConfig.base),
+    __SITE_URL__: JSON.stringify(siteConfig.site),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
     // 固定时区下的日期标签，避免客户端时区不同导致 hydration 不一致
     __BUILD_DATE_LABEL__: JSON.stringify(

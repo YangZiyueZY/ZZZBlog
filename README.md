@@ -74,7 +74,7 @@ v2 使用 **Vue 3 + Vite + vite-ssg** 构建：页面在构建期预渲染为静
 # 1. 安装依赖
 pnpm install
 
-# 2. 本地开发（http://localhost:4321/ZZZBlog/）
+# 2. 本地开发（http://localhost:4321/，默认根路径）
 pnpm dev
 
 # 3. 构建与本地预览
@@ -119,24 +119,33 @@ categories: ['分类']
 - `cover` 使用 `public/img/` 下的路径（以 `/img` 开头），构建时会自动补全站点子路径
 - `id` 同时决定文章详情页地址 `/article/<id>/`，请不要与已有文章重复
 
-## 站点配置
+## 站点配置与部署路径
 
-`src/config/site.ts` 集中管理站点信息（页脚、PWA 清单、RSS、SEO 都从这里读取）：
+`src/config/site.ts` 集中管理站点信息，**部署路径不再写死**，构建时按以下顺序解析：
+
+1. 环境变量 `SITE_URL` / `SITE_BASE`（显式指定，优先级最高）
+2. 平台自动注入的地址：Netlify（`URL` / `DEPLOY_PRIME_URL`）、Cloudflare Pages（`CF_PAGES_URL`）、Vercel（`VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`）
+3. 兜底：`https://yangziyuezy.github.io` + 根路径
+
+`SITE_BASE` 不设置、而 `SITE_URL` 带子路径时（如 `https://example.com/blog`），会自动把 `/blog` 作为部署子路径。
+
+| 部署位置 | 需要设置 |
+| --- | --- |
+| 根域名 / 平台默认域名（Netlify、Cloudflare Pages、Vercel） | 无需设置（自动识别为根路径） |
+| GitHub Pages 项目站点 `/ZZZBlog` | `SITE_URL=https://yangziyuezy.github.io`、`SITE_BASE=/ZZZBlog`（工作流已内置） |
+| 自定义域名的子路径 | `SITE_BASE=/子路径`，`SITE_URL` 填完整地址 |
+
+站内链接统一通过 `withBase()` 拼接子路径；RSS、sitemap、canonical、PWA `start_url` 同步使用这两个值。
 
 ```ts
 export const siteConfig = {
-  site: 'https://yangziyuezy.github.io', // 部署域名（不含子路径，勿带尾斜杠）
-  base: '/ZZZBlog',                     // 部署子路径；用户站点或自定义域名填 ''
+  site: '…',   // 由 SITE_URL / 平台环境变量解析
+  base: '',    // 由 SITE_BASE / SITE_URL 的子路径解析；根路径为空串
   lang: 'zh-CN',
   blogName: 'KingDove的个人博客',
-  description: '欢迎来到KingDove的个人博客',
-  foundedYear: 2026,
-  copyrightYear: 2026,
-  author: authorInfo,
+  // …
 } as const
 ```
-
-站内链接统一通过 `withBase()` 拼接子路径，切换仓库名或自定义域名时只需改 `site` 与 `base`。
 
 ## 数据来源与自动同步
 
@@ -179,19 +188,31 @@ export const siteConfig = {
 
 ## 部署
 
+构建指令与产物对所有静态平台一致：
+
+- 构建命令：`pnpm build`
+- 产物目录：`dist/`
+- Node：20.19+（CI 使用 24）
+
 ### GitHub Pages（默认）
 
-仓库内置 [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)：
+1. Settings → Pages → Source 选择 **GitHub Actions**
+2. 推送 `main` / `master` 自动构建并部署
+3. 工作流内置环境变量：`SITE_URL=https://yangziyuezy.github.io`、`SITE_BASE=/ZZZBlog`、`GITHUB_TOKEN`
 
-1. 仓库 Settings → Pages → Source 选择 **GitHub Actions**
-2. 推送到 `main` / `master` 自动构建并部署
-3. 工作流会注入 `GITHUB_TOKEN`，用于项目卡片元信息同步
+### Netlify / Vercel / Cloudflare Pages
 
-> 若部署在子路径（如 `/ZZZBlog`），请确认 `src/config/site.ts` 的 `base` 与仓库名一致。
+导入仓库即可，构建命令 `pnpm build`、产物目录 `dist`；仓库已附带 [`netlify.toml`](netlify.toml) 与 [`vercel.json`](vercel.json)。这些平台的默认域名是根路径，`SITE_URL` 会从平台环境变量自动识别，**无需额外配置**。
 
-### Netlify / Vercel
+### 部署在其它子路径
 
-仓库内置 [`netlify.toml`](netlify.toml) 与 [`vercel.json`](vercel.json)，导入仓库即可部署，构建命令均为 `pnpm build`，产物目录为 `dist`。
+设置环境变量后重新构建：
+
+```bash
+SITE_URL=https://example.com SITE_BASE=/blog pnpm build
+```
+
+> 从 GitHub Pages 迁移到根域名平台后，旧的 `/ZZZBlog/...` 链接会在根路径构建的 `404.html` 里自动去掉前缀并跳转一次，无需平台重定向规则。
 
 ## 技术栈
 

@@ -38,6 +38,9 @@ jobs:
       - run: pnpm build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # GitHub Pages 是项目子路径部署；其他平台默认根路径，无需设置
+          SITE_URL: https://yangziyuezy.github.io
+          SITE_BASE: /ZZZBlog
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

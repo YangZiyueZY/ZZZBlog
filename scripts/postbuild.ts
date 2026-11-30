@@ -34,12 +34,21 @@ writeFileSync(resolve(dist, '.nojekyll'), '', 'utf8')
 // 404 静态化：PWA 插件会在 SSG 之后注入 registerSW，这里统一去掉所有脚本
 const notFoundPath = resolve(dist, '404.html')
 const notFound = readFileSync(notFoundPath, 'utf8')
-const staticNotFound = notFound
+let staticNotFound = notFound
   .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
   .replace(/<link\b[^>]*rel="modulepreload"[^>]*>/g, '')
 if (/<script\b/.test(staticNotFound)) {
   throw new Error('404.html 仍包含 script，静态 404 处理失效')
 }
+
+// 根路径部署时兼容 GitHub Pages 时期的 /ZZZBlog/... 旧链接：
+// 命中前缀就 302 回去掉前缀后的同一路径（子路径部署时不注入，避免误伤）
+if (!siteConfig.base) {
+  const legacyBase = '/ZZZBlog'
+  const shim = `<script>(function(){var p=location.pathname,l='${legacyBase}';if(p===l){location.replace('/'+location.search+location.hash)}else if(p.indexOf(l+'/')===0){location.replace(p.slice(l.length)+location.search+location.hash)}})()</script>`
+  staticNotFound = staticNotFound.replace('</body>', `${shim}</body>`)
+}
+
 writeFileSync(notFoundPath, staticNotFound, 'utf8')
 
 console.log(`[postbuild] rss / sitemap / robots / .nojekyll 已生成（${articles.length} 篇文章）`)

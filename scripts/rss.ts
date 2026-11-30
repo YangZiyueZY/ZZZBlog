@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { Feed } from 'feed'
-import { siteConfig, authorInfo, withBase } from '../src/config/site'
+import { siteConfig, authorInfo, withBase } from '../src/config/site.ts'
 
 interface ArticleMeta {
   id: number
