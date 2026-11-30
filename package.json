@@ -7,6 +7,7 @@
     "dev": "tsx scripts/build-content.ts && vite",
     "build": "tsx scripts/fetch-projects.ts && tsx scripts/build-content.ts && vite-ssg build && tsx scripts/postbuild.ts",
     "sync:projects": "tsx scripts/fetch-projects.ts",
+    "deploy:cf": "pnpm build && npx wrangler pages deploy",
     "preview": "vite preview",
     "check": "tsx scripts/build-content.ts && vue-tsc --noEmit -p tsconfig.json",
     "content": "tsx scripts/build-content.ts",

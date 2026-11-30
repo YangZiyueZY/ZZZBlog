@@ -202,7 +202,12 @@ export const siteConfig = {
 
 ### Netlify / Vercel / Cloudflare Pages
 
-导入仓库即可，构建命令 `pnpm build`、产物目录 `dist`；仓库已附带 [`netlify.toml`](netlify.toml) 与 [`vercel.json`](vercel.json)。这些平台的默认域名是根路径，`SITE_URL` 会从平台环境变量自动识别，**无需额外配置**。
+导入仓库即可，构建命令 `pnpm build`、产物目录 `dist`；仓库已附带 [`netlify.toml`](netlify.toml)、[`vercel.json`](vercel.json)，Cloudflare Pages 可直接使用根目录的 [`wrangler.toml`](wrangler.toml)（`pages_build_output_dir = "./dist"`）。这些平台的默认域名是根路径，`SITE_URL` 会从平台环境变量自动识别，**无需额外配置**。
+
+> **Cloudflare Pages 注意**：不要直接上传仓库根目录，也不要把「构建输出目录」留空或设为 `/`——那样部署出去的是源码里的 `index.html`（入口是 `/app/main.ts`），页面会白屏。正确做法二选一：
+>
+> - **Git 集成**：连仓库后，Build command 填 `pnpm build`，Build output directory 填 `dist`，Root directory 留空；
+> - **本地直传**：`pnpm deploy:cf`（等同 `pnpm build && npx wrangler pages deploy`，由 `wrangler.toml` 指定上传 `dist`）。
 
 ### 部署在其它子路径
 

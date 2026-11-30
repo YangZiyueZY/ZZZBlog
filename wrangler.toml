@@ -1,0 +1,6 @@
+# Cloudflare Pages 配置
+# 作用：让 `wrangler pages deploy` 默认上传构建产物 dist/，
+# 而不是把仓库根目录（源码 + 未构建的 index.html）直接传上去。
+name = "zzzblog"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-01"
