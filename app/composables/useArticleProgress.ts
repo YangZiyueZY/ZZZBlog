@@ -1,17 +1,19 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { getScrollMax, getScrollTop, getScroller } from '../lib/scroll'
 
 /**
- * 文章阅读进度：按文档滚动高度计算 0-100，rAF 节流。
+ * 文章阅读进度：按滚动容器的高度计算 0-100，rAF 节流。
  * 顶部进度条、目录百分比与移动端 FAB 共用。
+ * 滚动发生在 #app-scroll 而非 window，故统一走 app/lib/scroll。
  */
 export function useArticleProgress() {
   const progress = ref(0)
   let raf = 0
+  let scroller: HTMLElement | null = null
 
   const update = () => {
-    const doc = document.documentElement
-    const max = doc.scrollHeight - window.innerHeight
-    progress.value = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0
+    const max = getScrollMax()
+    progress.value = max > 0 ? Math.min(100, Math.max(0, (getScrollTop() / max) * 100)) : 0
   }
 
   const onScroll = () => {
@@ -23,13 +25,14 @@ export function useArticleProgress() {
   }
 
   onMounted(() => {
+    scroller = getScroller()
     update()
-    window.addEventListener('scroll', onScroll, { passive: true })
+    scroller?.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', update)
   })
 
   onBeforeUnmount(() => {
-    window.removeEventListener('scroll', onScroll)
+    scroller?.removeEventListener('scroll', onScroll)
     window.removeEventListener('resize', update)
     if (raf) cancelAnimationFrame(raf)
   })

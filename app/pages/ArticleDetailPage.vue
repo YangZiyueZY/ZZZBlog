@@ -10,6 +10,7 @@ import { useBackButton } from '../composables/useBackButton'
 import { useArticleDetail } from '../composables/useArticleDetail'
 import { useArticleToc } from '../composables/useArticleToc'
 import { useArticleProgress } from '../composables/useArticleProgress'
+import { scrollToTop } from '../lib/scroll'
 
 const route = useRoute()
 const id = Number(route.params.id)
@@ -38,7 +39,7 @@ const index = computed(() => articleIndex.findIndex((item) => item.meta.id === i
 const previous = computed(() => (index.value > 0 ? articleIndex[index.value - 1] : null))
 const next = computed(() => (index.value >= 0 && index.value < articleIndex.length - 1 ? articleIndex[index.value + 1] : null))
 
-const scrollTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
+const scrollTop = () => scrollToTop(true)
 
 const share = async () => {
   const ok = await copyText(window.location.href)

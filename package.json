@@ -5,7 +5,8 @@
   "version": "2.0.0",
   "scripts": {
     "dev": "tsx scripts/build-content.ts && vite",
-    "build": "tsx scripts/build-content.ts && vite-ssg build && tsx scripts/postbuild.ts",
+    "build": "tsx scripts/fetch-projects.ts && tsx scripts/build-content.ts && vite-ssg build && tsx scripts/postbuild.ts",
+    "sync:projects": "tsx scripts/fetch-projects.ts",
     "preview": "vite preview",
     "check": "tsx scripts/build-content.ts && vue-tsc --noEmit -p tsconfig.json",
     "content": "tsx scripts/build-content.ts",

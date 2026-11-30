@@ -4,12 +4,13 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
 import { authorInfo, siteConfig, withBase } from './src/config/site.ts'
+import { renderRss } from './scripts/rss'
 
 const contentRoutes: string[] = (() => {
   try {
     return JSON.parse(readFileSync(new URL('./.content/routes.json', import.meta.url), 'utf8'))
   } catch {
-    return ['/', '/article/', '/about/', '/profile/', '/404/']
+    return ['/', '/article/', '/entertainment/', '/about/', '/profile/', '/404/']
   }
 })()
 
@@ -37,6 +38,27 @@ export default defineConfig({
   preview: { host: true, port: 4174 },
   plugins: [
     vue(),
+    {
+      // 开发环境实时输出 RSS：否则 /rss.xml 会被 SPA fallback 成 index.html
+      name: 'zzz-blog-rss-dev',
+      apply: 'serve',
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          const pathname = req.url?.split('?')[0] ?? ''
+          if (!pathname.endsWith('/rss.xml')) {
+            next()
+            return
+          }
+          try {
+            res.setHeader('Content-Type', 'application/rss+xml; charset=utf-8')
+            res.setHeader('Cache-Control', 'no-cache')
+            res.end(renderRss())
+          } catch (error) {
+            next(error)
+          }
+        })
+      },
+    },
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',

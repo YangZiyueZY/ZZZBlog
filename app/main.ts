@@ -3,6 +3,10 @@ import { ViteSSG } from 'vite-ssg'
 import App from './App.vue'
 import { routes } from './router'
 import { articleIndex, loadArticleHtml, prerenderedArticle } from './lib/content'
+import { getOffsetTop, getScrollTop, getScroller, scrollToY } from './lib/scroll'
+
+/** 各页面离开时的滚动位置（容器滚动，浏览器不会自动接管） */
+const scrollPositions = new Map<string, number>()
 
 const notFound = (path: string) => ({
   name: 'not-found',
@@ -27,6 +31,42 @@ export const createApp = ViteSSG(
         return notFound(to.path)
       }
     })
+
+    if (!import.meta.env.SSR) {
+      // 页面滚动发生在 #app-scroll：离开时记下位置，新页面回到顶部，
+      // 后退 / 前进到访问过的页面时恢复，行为对齐普通文档流站点（含浏览器返回）。
+      router.beforeEach((to, from) => {
+        if (from.matched.length) scrollPositions.set(from.fullPath, getScrollTop())
+      })
+      router.afterEach((to, from, failure) => {
+        if (failure) return
+        requestAnimationFrame(() => {
+          // 带 hash 的地址（外链锚点）优先跳到目标元素，并让出固定头部高度
+          const hash = to.hash?.slice(1)
+          let target: HTMLElement | null = null
+          if (hash) {
+            try {
+              target = document.getElementById(decodeURIComponent(hash))
+            } catch {
+              target = null
+            }
+          }
+          if (target) {
+            scrollToY(Math.max(0, getOffsetTop(target) - 96), false)
+          } else {
+            scrollToY(scrollPositions.get(to.fullPath) ?? 0, false)
+          }
+
+          // 文档本身不再滚动，键盘滚动需要一个焦点落点：
+          // 仅当焦点仍在 body（没有任何交互元素被聚焦）时把焦点交给滚动容器，
+          // 这样 PageUp / PageDown / 方向键 / Home / End 仍然可用，也不会抢走输入框焦点。
+          const active = document.activeElement
+          if (active === null || active === document.body) {
+            getScroller()?.focus({ preventScroll: true })
+          }
+        })
+      })
+    }
   },
   { hydration: true },
 )

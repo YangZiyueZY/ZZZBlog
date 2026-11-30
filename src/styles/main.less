@@ -66,9 +66,31 @@ a {
   width: 5px;
 }
 
-/* 使页面不被挤压（仅 Chrome 生效） */
-html {
+/* ===== 站点滚动容器（移动端「定身」方案） =====
+   文档本身不滚动：html/body 锁成视口高度并裁掉溢出，滚动全部交给 #app-scroll。
+   移动浏览器只有在文档滚动时才会收起地址栏，因此地址栏常驻、可视高度恒定，
+   100vh / dvh 不再抖动，固定导航栏与全屏内容也不会被挤压。
+   桌面端滚动条改挂在容器上（overlay 仍生效，不挤压布局）。 */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+
+#app {
+  height: 100%;
+}
+
+.app-scroll {
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* Chromium：滚动条浮在内容上，出现/消失不挤压布局；其它浏览器回落 auto */
   overflow-y: overlay;
+  -webkit-overflow-scrolling: touch;
+  /* 滚到边界时不把滚动链传给文档，避免地址栏回弹 */
+  overscroll-behavior-y: contain;
+  outline: none;
 }
 
 /* ===== 无障碍：系统开启“减弱动态效果”时停用装饰动画 ===== */

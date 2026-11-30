@@ -1,8 +1,9 @@
 import { onBeforeUnmount, onMounted, type Ref } from 'vue'
+import { getOffsetTop, scrollToY } from '../lib/scroll'
 
 /**
- * 文章目录：窗口滚动、点击跳转、滚动高亮、移动端底部抽屉。
- * 新版页面是正常文档流，因此不再使用内部滚动容器。
+ * 文章目录：容器滚动、点击跳转、滚动高亮、移动端底部抽屉。
+ * 页面滚动发生在 #app-scroll（见 app/lib/scroll），跳转偏移以容器为基准。
  */
 export function useArticleToc(root: Ref<HTMLElement | undefined>) {
   const cleanups: Array<() => void> = []
@@ -51,8 +52,8 @@ export function useArticleToc(root: Ref<HTMLElement | undefined>) {
           history.replaceState(null, '', `#${id}`)
         }
         const headerOffset = 96
-        const top = target.getBoundingClientRect().top + window.scrollY - headerOffset
-        window.scrollTo({ top: Math.max(0, top), behavior: reduceMotion ? 'auto' : 'smooth' })
+        const top = getOffsetTop(target) - headerOffset
+        scrollToY(Math.max(0, top), !reduceMotion)
       }
       link.addEventListener('click', handler)
       cleanups.push(() => link.removeEventListener('click', handler))

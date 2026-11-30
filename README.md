@@ -79,6 +79,7 @@ pnpm preview
 | `pnpm dev` | 启动开发服务器 |
 | `pnpm build` | 构建生产产物到 `dist/` |
 | `pnpm preview` | 本地预览构建产物 |
+| `pnpm sync:projects` | 手动同步项目卡片的协议 / 更新时间 / star / fork（`pnpm build` 会自动执行；失败时沿用上次快照） |
 | `pnpm check` | `astro check` 类型与语法检查 |
 | `pnpm lint` | ESLint 检查 |
 

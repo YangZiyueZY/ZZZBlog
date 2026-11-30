@@ -1515,25 +1515,28 @@
   padding: 1.5rem 2rem;
   border: 2px solid #000;
   border-radius: 1.1rem;
-  background:
-    radial-gradient(circle at 78% 45%, rgba(255, 214, 100, 0.5), transparent 42%),
-    repeating-linear-gradient(115deg, rgba(0, 0, 0, 0.12) 0 6px, transparent 6px 26px),
-    linear-gradient(112deg, #6e150f 0%, #a62812 34%, #d4541d 62%, #f0a32f 100%);
+  /* 图片未加载完成时的兜底底色 */
+  background: #0b0b0b;
 }
 
-.profile-banner-art {
+/* 名片横幅图：居中裁切，避免不同分辨率下拉伸变形 */
+.profile-banner-image {
   position: absolute;
-  right: 1.5rem;
-  bottom: -1.6rem;
-  color: transparent;
-  -webkit-text-stroke: 3px rgba(255, 255, 255, 0.3);
-  font-size: 9rem;
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: 0.04em;
-  transform: skewX(var(--inclination-degree));
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
   pointer-events: none;
-  user-select: none;
+}
+
+/* 左侧压暗，保证头像与昵称在任意图源上都清晰 */
+.profile-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.28) 52%, rgba(0, 0, 0, 0) 84%);
+  pointer-events: none;
 }
 
 .profile-banner-left {
@@ -2030,12 +2033,6 @@
     padding: 1.1rem 1.2rem;
   }
 
-  .profile-banner-art {
-    font-size: 4.5rem;
-    right: -0.8rem;
-    bottom: -0.6rem;
-  }
-
   .profile-avatar {
     width: 4.6rem;
     height: 4.6rem;
@@ -2104,15 +2101,6 @@
     bottom: 2.2rem;
     font-size: 4rem;
     -webkit-text-stroke-width: 2px;
-  }
-}
-
-/* ===== 文章详情页：桌面端锁定页面滚动（DefaultLayout 的 isArticle 加 class） ===== */
-@media (min-width: 1024px) {
-  html.article-view,
-  body.article-view {
-    overflow: hidden !important;
-    overflow: clip !important;
   }
 }
 
@@ -2277,18 +2265,21 @@
   width: calc(100% - 3rem);
 }
 
-/* ===== 更多页：友链与站点入口 ===== */
-.more-page {
+/* ===== 更多页：友链与站点入口 / 娱乐页：先占位，仅标题 ===== */
+.more-page,
+.ent-page {
   width: min(72rem, calc(100% - 2rem));
   margin: 5.5rem auto 3rem;
 }
 
-.more-hero {
+.more-hero,
+.ent-hero {
   padding: 0 0 1.4rem;
   border-bottom: 1px solid #333;
 }
 
-.more-hero-en {
+.more-hero-en,
+.ent-hero-en {
   display: block;
   color: #f1d801;
   font-size: 0.68rem;
@@ -2296,7 +2287,8 @@
   letter-spacing: 0.38em;
 }
 
-.more-hero h1 {
+.more-hero h1,
+.ent-hero h1 {
   margin: 0.15rem 0 0.45rem;
   color: #fff;
   font-size: clamp(2.6rem, 6vw, 4.6rem);
@@ -2306,7 +2298,8 @@
   text-shadow: var(--text-shadow-black);
 }
 
-.more-hero p {
+.more-hero p,
+.ent-hero p {
   max-width: 36rem;
   margin: 0;
   color: #9a9a9a;
@@ -2338,6 +2331,11 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
   gap: 0.9rem;
+}
+
+/* 娱乐页：页签面板的统一上边距 */
+.ent-section {
+  margin-top: 2rem;
 }
 
 /* 展示卡片下方的背景卡片：复用「关于」页 .profile-panel 的
@@ -2432,8 +2430,312 @@
   transform: translate(2px, -2px);
 }
 
+/* ===== 娱乐页：子页面页签（与顶部导航同款胶囊，活跃态闪烁点亮） ===== */
+.ent-tabs {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: max-content;
+  max-width: 100%;
+  height: 2.2rem;
+  margin-top: 1.8rem;
+  background-color: #050505;
+  background-image:
+      radial-gradient(#1a1a1a 1.2px, transparent 1.2px),
+      radial-gradient(#1a1a1a 1.2px, transparent 1.2px);
+  background-size: 5px 5px;
+  background-position: 0 0, 2.5px 2.5px;
+  border: 3px solid #383838;
+  border-radius: 2rem;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 0 4px rgba(0, 0, 0, 1);
+
+  /* 顶部光泽：与 .nav-pc 同款 */
+  &::before {
+    content: '';
+    position: absolute;
+    top: -3px;
+    left: 12px;
+    right: -3px;
+    height: 1px;
+    background: linear-gradient(90deg,
+            transparent,
+            rgba(255, 255, 255, 0.2) 2%,
+            rgba(255, 255, 255, 0.2) 70%,
+            transparent);
+    border-radius: 2rem;
+  }
+}
+
+.ent-tab {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 8rem;
+  height: 100%;
+  padding: 0;
+  color: #fff;
+  font-family: inherit;
+  font-weight: bold;
+  font-style: italic;
+  background: none;
+  border: none;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+    border-radius: 2rem;
+  }
+
+  span {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* 高亮胶囊：默认透明，仅激活态点亮（与 .nav-pc 一致） */
+  .bg {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 8.5rem;
+    height: 2.5rem;
+    border-radius: 0.5rem 1rem;
+    background: transparent;
+    transform: translate(-50%, -50%) skewX(var(--inclination-degree));
+    z-index: -1;
+  }
+
+  &:first-child .bg {
+    border-radius: 2rem 3rem 2rem 7rem;
+  }
+
+  &:last-child .bg {
+    border-radius: 2rem 7rem 2rem 3rem;
+  }
+
+  &:hover span {
+    color: #808080;
+  }
+
+  &.active span {
+    color: #000;
+  }
+
+  &.active .bg {
+    animation: gradient-color 1.48s linear infinite, scale-bg 0.68s linear infinite;
+  }
+}
+
+/* ===== 娱乐页「游戏」页签：游戏专题面板 =====
+   游戏入口与源码入口都在面板内部，与面板构成同一个整体。
+   版式不走列表卡片：斜切角 + 左侧金色标记条 + 右侧立绘框，
+   呼应站点已有的斜切/胶囊语言，同时与「更多」页卡片区分。 */
+.game-feature {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  gap: clamp(1.2rem, 3vw, 2.6rem);
+  padding: clamp(1.25rem, 2.6vw, 2.2rem);
+  overflow: hidden;
+  background:
+    linear-gradient(155deg, rgba(241, 216, 1, 0.07), rgba(241, 216, 1, 0) 46%),
+    linear-gradient(180deg, #141414, #090909);
+  border: 1px solid #2e2e2e;
+  border-left: 3px solid #f1d801;
+  clip-path: polygon(0 0, calc(100% - 1.9rem) 0, 100% 1.9rem, 100% 100%, 0 100%);
+}
+
+.game-topline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+}
+
+.game-kicker {
+  color: #f1d801;
+  font-size: 0.66rem;
+  font-weight: bold;
+  letter-spacing: 0.32em;
+}
+
+.game-kicker-mark {
+  margin-right: 0.45rem;
+  color: #6bbd00;
+  letter-spacing: -0.1em;
+}
+
+.game-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  color: #8f8f8f;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+}
+
+.game-status-dot {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  background: #6bbd00;
+  box-shadow: 0 0 0 3px rgba(107, 189, 0, 0.16);
+}
+
+.game-title {
+  margin: 0.7rem 0 0;
+  color: #fff;
+  font-size: clamp(2rem, 3.6vw, 3rem);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.05;
+  text-shadow: var(--text-shadow-black);
+}
+
+.game-sub {
+  margin: 0.55rem 0 0;
+  color: #f1d801;
+  font-size: 0.92rem;
+  font-style: italic;
+  font-weight: bold;
+}
+
+.game-desc {
+  max-width: 32rem;
+  margin: 1rem 0 0;
+  color: #cfcac2;
+  font-size: 0.88rem;
+  line-height: 1.8;
+}
+
+.game-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 0;
+  margin: 1.5rem 0 0;
+  padding: 0;
+
+  > div {
+    padding: 0 1.2rem;
+    border-left: 1px solid #2c2c2c;
+  }
+
+  > div:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  dt {
+    color: #6f6f6f;
+    font-size: 0.64rem;
+    letter-spacing: 0.2em;
+  }
+
+  dd {
+    margin: 0.2rem 0 0;
+    color: #e8e8e8;
+    font-size: 0.84rem;
+    font-style: italic;
+    font-weight: bold;
+  }
+}
+
+.game-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 1.7rem 0 0;
+}
+
+.game-play,
+.game-repo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: inherit;
+  text-decoration: none;
+  transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.game-play {
+  padding: 0.66rem 1.5rem;
+  color: #080808;
+  font-size: 0.95rem;
+  font-style: italic;
+  font-weight: 900;
+  background: linear-gradient(120deg, #f1d801, #d5cf00);
+  border-radius: 0.4rem 1rem 0.4rem 1rem;
+
+  &:hover {
+    background: linear-gradient(120deg, #ffe94a, #e6df00);
+    transform: translateY(-2px);
+    box-shadow: 0 0.5rem 1.4rem rgba(241, 216, 1, 0.22);
+  }
+}
+
+.game-play-arrow {
+  font-size: 0.95rem;
+}
+
+.game-repo {
+  padding: 0.62rem 1.1rem;
+  color: #cfcac2;
+  font-size: 0.82rem;
+  font-weight: bold;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid #333;
+  border-radius: 0.4rem 1rem 0.4rem 1rem;
+
+  svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  &:hover {
+    color: #fff;
+    background: rgba(241, 216, 1, 0.07);
+    border-color: #f1d801;
+  }
+}
+
+.game-play:focus-visible,
+.game-repo:focus-visible {
+  outline: 2px solid #6bbd00;
+  outline-offset: 3px;
+}
+
+.game-main {
+  min-width: 0;
+}
+
+.game-visual {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  margin: 0;
+  padding: 1.2rem;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(241, 216, 1, 0.2), rgba(241, 216, 1, 0) 64%),
+    #0c0c0c;
+  border: 1px solid #2e2e2e;
+  clip-path: polygon(0 1.4rem, 1.4rem 0, 100% 0, 100% 100%, 0 100%);
+
+  img {
+    width: 100%;
+    max-width: 10rem;
+    height: auto;
+  }
+}
+
+
 @media (max-width: 767px) {
-  .more-page {
+  .more-page,
+  .ent-page {
     width: calc(100% - 1.5rem);
     margin-top: 4.75rem;
   }
@@ -2450,6 +2752,37 @@
   .more-card-icon {
     width: 3.4rem;
     height: 3.4rem;
+  }
+
+  .ent-tabs {
+    margin-top: 1.4rem;
+  }
+
+  .game-feature {
+    grid-template-columns: 1fr;
+  }
+
+  .game-visual {
+    order: -1;
+    justify-self: start;
+    width: 7.2rem;
+    padding: 0.75rem;
+  }
+
+  .game-title {
+    font-size: 2rem;
+  }
+
+  .game-meta > div {
+    padding: 0 0.9rem;
+  }
+
+  .ent-tab {
+    width: 7rem;
+
+    .bg {
+      width: 7.5rem;
+    }
   }
 }
 

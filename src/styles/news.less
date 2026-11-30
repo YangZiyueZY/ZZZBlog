@@ -1,0 +1,1330 @@
+/* =========================================================
+   二游资讯：厂商页签 + 每游戏一张信息卡
+   卡片分区：身份 → 版本速览 → 前瞻 → 官方影像 → 限定卡池
+            → 当前活动 → 角色生日 → 最新动态（可滚动）
+   ========================================================= */
+
+.news-panel {
+  margin-top: 0.35rem;
+}
+
+/* ===== 工具条 ===== */
+.news-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 1rem;
+  margin-top: 1.3rem;
+  color: #8f8f8f;
+  font-size: 0.76rem;
+}
+
+.news-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+
+  &::before {
+    content: '';
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: #6bbd00;
+    box-shadow: 0 0 0 3px rgba(107, 189, 0, 0.14);
+  }
+}
+
+.news-tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* 图床切换：对齐 interk.net 的分类下拉（点阵胶囊触发器 + 深灰大圆角面板） */
+.news-cdn {
+  position: relative;
+  display: inline-flex;
+}
+
+.news-cdn-track {
+  display: inline-flex;
+  align-items: center;
+  height: 2.25rem;
+  box-sizing: border-box;
+  background-color: #050505;
+  background-image:
+      radial-gradient(#1a1a1a 1.2px, transparent 1.2px),
+      radial-gradient(#1a1a1a 1.2px, transparent 1.2px);
+  background-size: 5px 5px;
+  background-position: 0 0, 2.5px 2.5px;
+  border: 3px solid #313131;
+  border-radius: 9999px;
+  transition: border-color 0.18s ease;
+
+  &:hover {
+    border-color: #4a4a4a;
+  }
+}
+
+.news-cdn-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 1.75rem;
+  padding: 0 0.75rem 0 1.1rem;
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: none;
+  border: 0;
+  border-radius: 9999px;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+}
+
+.news-cdn-chevron {
+  width: 1.05rem;
+  height: 1.05rem;
+  transition: transform 0.18s ease;
+
+  &.is-open {
+    transform: rotate(180deg);
+  }
+}
+
+.news-cdn-menu {
+  /* 由 JS 计算 left/top/width：右缘对齐按钮，并夹在视口内 */
+  position: fixed;
+  z-index: 90;
+  margin: 0;
+  padding: 4px;
+  max-width: calc(100vw - 1.5rem);
+  max-height: 60vh;
+  overflow-y: auto;
+  list-style: none;
+  background: #323232;
+  border-radius: 1.4rem;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), 0 12px 28px rgba(0, 0, 0, 0.55);
+  animation: news-cdn-in 0.14s ease;
+
+  li {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+@keyframes news-cdn-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.news-cdn-option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  height: 2.1rem;
+  padding: 0 0.85rem;
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  border-radius: 1.1rem;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: -2px;
+  }
+
+  &.is-active {
+    color: #000;
+    background: #f1d801;
+  }
+}
+
+.news-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.36rem 0.85rem;
+  color: #cfcac2;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: bold;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid #333;
+  border-radius: 2rem;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+
+  svg {
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+
+  &:hover:not(:disabled) {
+    color: #fff;
+    background: rgba(241, 216, 1, 0.08);
+    border-color: #f1d801;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: progress;
+  }
+
+  &.is-spinning svg {
+    animation: news-spin 0.9s linear infinite;
+  }
+}
+
+@keyframes news-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ===== 厂商页签 ===== */
+.news-vendors {
+  display: flex;
+  align-items: stretch;
+  margin-top: 1rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-bottom: 1px solid #262626;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.news-vendor {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  margin-right: 1.6rem;
+  padding: 0.6rem 0.1rem 0.72rem;
+  color: #8a8a8a;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-style: italic;
+  font-weight: 800;
+  white-space: nowrap;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: color 0.18s ease;
+
+  &:last-child {
+    margin-right: 0;
+  }
+
+  &:hover {
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+    border-radius: 0.3rem;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 2px;
+    background: var(--vendor-color, #f1d801);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.24s ease;
+  }
+
+  &.is-active {
+    color: #fff;
+
+    &::after {
+      transform: scaleX(1);
+    }
+
+    .news-vendor-dot {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .news-vendor-count {
+      color: #cfcac2;
+    }
+  }
+}
+
+.news-vendor-dot {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  background: var(--vendor-color, #f1d801);
+  opacity: 0.45;
+  transform: scale(0.85);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.news-vendor-count {
+  color: #6f6f6f;
+  font-size: 0.68rem;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  transition: color 0.18s ease;
+}
+
+/* ===== 卡牌网格 ===== */
+/* 瀑布流：grid-auto-rows 交给 useCardMasonry 计算 span */
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr));
+  grid-auto-rows: 4px;
+  align-items: start;
+  gap: 1.1rem;
+  margin-top: 1.5rem;
+}
+
+.game-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 1.1rem 1.15rem 1.15rem;
+  background: linear-gradient(180deg, #161616, #101010);
+  border: 1px solid #2c2c2c;
+  border-radius: 1.1rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 1.15rem;
+    left: 1.15rem;
+    height: 2px;
+    background: linear-gradient(90deg, var(--vendor-color, #f1d801), transparent 72%);
+    opacity: 0.75;
+  }
+
+  &:hover {
+    border-color: #3f3f3f;
+    box-shadow: 0 0.7rem 1.8rem rgba(0, 0, 0, 0.4);
+  }
+}
+
+/* --- 身份 --- */
+.game-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.game-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  color: #f1d801;
+  font-size: 1.1rem;
+  font-style: italic;
+  font-weight: 900;
+  background: radial-gradient(circle at 50% 35%, rgba(241, 216, 1, 0.12), #0b0b0b 70%);
+  border: 1px solid #3a3a3a;
+  border-radius: 0.85rem;
+
+  /* 与文章封面同款的 zzz-loading 帧动画（缩放后塞进 3rem 方块） */
+  .cover-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .cover-loading-anim {
+    min-width: 110px;
+    min-height: 150px;
+    background: var(--icon-zzz-loading) no-repeat;
+    background-position: 0 6px;
+    filter: invert(1);
+    transform: scale(0.3);
+    animation: zzz-loading-loop 0.5s steps(30) infinite;
+  }
+
+  /* 加载中藏起首字，失败后才显示 */
+  .game-icon-letter {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  &.is-broken .game-icon-letter {
+    opacity: 1;
+  }
+
+  &.is-loaded .cover-loading,
+  &.is-broken .cover-loading {
+    display: none;
+  }
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+
+  &.is-loaded img {
+    opacity: 1;
+  }
+}
+
+.game-icon-letter {
+  position: relative;
+  z-index: 0;
+}
+
+.game-heading {
+  min-width: 0;
+  flex: 1;
+}
+
+.game-name {
+  margin: 0;
+  color: #fff;
+  font-size: 1.12rem;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.3;
+}
+
+.game-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.28rem 0 0;
+  color: #8a8a8a;
+  font-size: 0.7rem;
+}
+
+.game-publisher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+
+  &::before {
+    content: '';
+    width: 0.34rem;
+    height: 0.34rem;
+    border-radius: 50%;
+    background: var(--vendor-color, #f1d801);
+  }
+}
+
+.game-stage {
+  padding: 0.08rem 0.42rem;
+  color: #9a9a9a;
+  font-size: 0.62rem;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+  border: 1px solid #383838;
+  border-radius: 0.3rem;
+
+  &.is-prelaunch {
+    color: #f1d801;
+    border-color: rgba(241, 216, 1, 0.4);
+  }
+}
+
+.game-official {
+  flex-shrink: 0;
+  padding: 0.28rem 0.7rem;
+  color: #cfcac2;
+  font-size: 0.68rem;
+  font-weight: bold;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid #333;
+  border-radius: 2rem;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+
+  &:hover {
+    color: #fff;
+    background: rgba(241, 216, 1, 0.08);
+    border-color: #f1d801;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+}
+
+/* --- 版本速览 --- */
+.game-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin-top: 0.95rem;
+  padding: 0.85rem 0 0.9rem;
+  border-top: 1px solid #262626;
+  border-bottom: 1px solid #262626;
+
+  .game-stat + .game-stat {
+    padding-left: 0.9rem;
+    border-left: 1px solid #262626;
+  }
+}
+
+.game-stat {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.game-stat-label {
+  color: #6f6f6f;
+  font-size: 0.6rem;
+  font-weight: bold;
+  letter-spacing: 0.16em;
+}
+
+.game-stat-value {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #fff;
+  font-size: 0.86rem;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+
+  &--accent {
+    color: #f1d801;
+  }
+}
+
+.game-stat-note {
+  overflow: hidden;
+  color: #8a8a8a;
+  font-size: 0.66rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* --- 前瞻 --- */
+.game-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.85rem;
+  padding: 0.5rem 0.65rem;
+  color: inherit;
+  text-decoration: none;
+  background: rgba(241, 216, 1, 0.05);
+  border: 1px solid rgba(241, 216, 1, 0.22);
+  border-radius: 0.45rem;
+
+  &:hover {
+    background: rgba(241, 216, 1, 0.09);
+    border-color: rgba(241, 216, 1, 0.45);
+  }
+}
+
+.game-preview-mark {
+  color: #f1d801;
+  font-size: 0.7rem;
+}
+
+.game-preview-body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.game-preview-title {
+  overflow: hidden;
+  color: #f1d801;
+  font-size: 0.78rem;
+  font-weight: bold;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.game-preview-time {
+  color: #8a8a8a;
+  font-size: 0.64rem;
+}
+
+.game-preview-link {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: #8a8a8a;
+  font-size: 0.64rem;
+}
+
+/* --- 分区通用 --- */
+.game-section {
+  margin-top: 0.95rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid #262626;
+}
+
+.game-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+
+  h4 {
+    margin: 0;
+    color: #cfcac2;
+    font-size: 0.7rem;
+    font-style: italic;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+  }
+
+  > span {
+    color: #7d7d7d;
+    font-size: 0.64rem;
+  }
+}
+
+/* --- 官方影像 --- */
+.game-media-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-top: 0.55rem;
+}
+
+.game-media {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid #6bbd00;
+    outline-offset: 3px;
+    border-radius: 0.6rem;
+  }
+}
+
+.game-media-thumb {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.04), transparent 60%),
+    #141414;
+  border: 1px solid #2c2c2c;
+  border-radius: 0.6rem;
+
+  /* 复用文章卡封面的 zzz-loading 帧动画 */
+  .cover-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .cover-loading-anim {
+    min-width: 110px;
+    min-height: 150px;
+    background: var(--icon-zzz-loading) no-repeat;
+    background-position: 0 6px;
+    filter: invert(1);
+    transform: scale(0.62);
+    animation: zzz-loading-loop 0.5s steps(30) infinite;
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: transform 0.3s ease, opacity 0.25s ease;
+  }
+
+  &.is-loaded .cover-loading {
+    display: none;
+  }
+
+  &.is-loaded img {
+    opacity: 1;
+  }
+}
+
+.game-media:hover .game-media-thumb img {
+  transform: scale(1.04);
+}
+
+.game-media-fallback {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  color: #8a8a8a;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  background: radial-gradient(circle at 50% 40%, rgba(241, 216, 1, 0.12), #0b0b0b 70%);
+}
+
+.game-media-duration {
+  position: absolute;
+  right: 0.35rem;
+  bottom: 0.3rem;
+  padding: 0.04rem 0.3rem;
+  color: #fff;
+  font-size: 0.6rem;
+  background: rgba(0, 0, 0, 0.72);
+  border-radius: 0.25rem;
+}
+
+.game-media-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 1.65rem;
+  height: 1.65rem;
+  place-items: center;
+  color: #fff;
+  font-size: 0.55rem;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.game-media-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: #7d7d7d;
+  font-size: 0.62rem;
+
+  em {
+    color: #8a8a8a;
+    font-style: normal;
+  }
+
+  time {
+    white-space: nowrap;
+  }
+}
+
+.game-media-title {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #cfcac2;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.game-media:hover .game-media-title {
+  color: #f1d801;
+}
+
+/* --- 限定卡池 --- */
+.game-banner {
+  margin-top: 0.5rem;
+  padding: 0.45rem 0.6rem 0.5rem 0.72rem;
+  background: rgba(255, 255, 255, 0.025);
+  border-left: 2px solid var(--vendor-color, #f1d801);
+  border-radius: 0.3rem;
+
+  &:first-of-type {
+    margin-top: 0.55rem;
+  }
+}
+
+.game-banner-main {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.game-banner-type {
+  flex-shrink: 0;
+  padding: 0.06rem 0.36rem;
+  color: #8a8a8a;
+  font-size: 0.6rem;
+  border: 1px solid #333;
+  border-radius: 0.25rem;
+}
+
+.game-banner-chars {
+  overflow: hidden;
+  color: #fff;
+  font-size: 0.86rem;
+  font-style: italic;
+  font-weight: 800;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.game-banner-days {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: #f1d801;
+  font-size: 0.66rem;
+}
+
+.game-banner-sub {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-top: 0.12rem;
+  color: #7d7d7d;
+  font-size: 0.64rem;
+
+  span:first-child {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  span:last-child {
+    flex-shrink: 0;
+  }
+}
+
+/* --- 当前活动 --- */
+.game-event {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.game-event-status {
+  flex-shrink: 0;
+  padding: 0.06rem 0.36rem;
+  font-size: 0.6rem;
+  font-weight: bold;
+  border: 1px solid;
+  border-radius: 0.25rem;
+
+  &.is-live {
+    color: #6bbd00;
+    background: rgba(107, 189, 0, 0.1);
+    border-color: rgba(107, 189, 0, 0.32);
+  }
+
+  &.is-soon {
+    color: #f1d801;
+    background: rgba(241, 216, 1, 0.1);
+    border-color: rgba(241, 216, 1, 0.32);
+  }
+
+  &.is-ended {
+    color: #7d7d7d;
+    background: rgba(255, 255, 255, 0.03);
+    border-color: #333;
+  }
+}
+
+.game-event-body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.game-event-title {
+  overflow: hidden;
+  color: #cfcac2;
+  font-size: 0.76rem;
+  font-weight: bold;
+  line-height: 1.45;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.game-event-note {
+  overflow: hidden;
+  color: #7d7d7d;
+  font-size: 0.64rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.game-event-days {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: #8a8a8a;
+  font-size: 0.64rem;
+}
+
+/* --- 角色生日 --- */
+.game-birthday {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-top: 0.42rem;
+}
+
+.game-birthday-name {
+  color: #cfcac2;
+  font-size: 0.76rem;
+  font-weight: bold;
+}
+
+.game-birthday-date {
+  color: #8a8a8a;
+  font-size: 0.66rem;
+}
+
+.game-birthday-note {
+  color: #6f6f6f;
+  font-size: 0.64rem;
+}
+
+.game-birthday-link {
+  margin-left: auto;
+  color: #f1d801;
+  font-size: 0.64rem;
+  text-decoration: none;
+
+  &:hover {
+    color: #fff;
+  }
+}
+
+/* --- 最新动态：列表可滚动 --- */
+.game-section--news {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.game-news-list {
+  flex: 1;
+  min-height: 6.5rem;
+  max-height: 18rem;
+  margin-top: 0.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #333 transparent;
+
+  &:focus-visible {
+    outline: 2px solid #6bbd00;
+    outline-offset: 2px;
+    border-radius: 0.3rem;
+  }
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #333;
+    border-radius: 4px;
+  }
+}
+
+.game-news-item {
+  display: grid;
+  grid-template-columns: 2.1rem minmax(0, 1fr);
+  grid-template-areas:
+    'type time'
+    'title title';
+  gap: 0.15rem 0.45rem;
+  padding: 0.42rem 0;
+  text-decoration: none;
+  border-bottom: 1px solid #1f1f1f;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover .game-news-title {
+    color: #f1d801;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #6bbd00;
+    outline-offset: 2px;
+  }
+}
+
+.game-news-type {
+  grid-area: type;
+  align-self: center;
+  justify-self: start;
+  padding: 0.04rem 0.3rem;
+  color: #f1d801;
+  font-size: 0.58rem;
+  border: 1px solid rgba(241, 216, 1, 0.3);
+  border-radius: 0.2rem;
+
+  &.is-video {
+    color: #6bbd00;
+    border-color: rgba(107, 189, 0, 0.35);
+  }
+
+  &.is-forward {
+    color: #9bb8ff;
+    border-color: rgba(155, 184, 255, 0.35);
+  }
+}
+
+.game-news-title {
+  grid-area: title;
+  display: -webkit-box;
+  overflow: hidden;
+  color: #cfcac2;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  transition: color 0.16s ease;
+}
+
+.game-news-time {
+  grid-area: time;
+  align-self: center;
+  justify-self: end;
+  color: #7d7d7d;
+  font-size: 0.62rem;
+  white-space: nowrap;
+}
+
+.game-news-empty {
+  margin: 0.5rem 0 0;
+  color: #7d7d7d;
+  font-size: 0.74rem;
+}
+
+/* ===== 站内影像播放层 ===== */
+.media-modal-open .app-scroll {
+  overflow: hidden;
+}
+
+.media-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 1.2rem;
+  background: rgba(3, 3, 3, 0.82);
+  backdrop-filter: blur(6px);
+}
+
+.media-modal-panel {
+  width: min(58rem, 100%);
+}
+
+.media-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.8rem;
+}
+
+.media-modal-kicker {
+  margin: 0;
+  color: #f1d801;
+  font-size: 0.64rem;
+  font-weight: bold;
+  letter-spacing: 0.16em;
+}
+
+.media-modal-title {
+  margin: 0.25rem 0 0;
+  color: #fff;
+  font-size: 1rem;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.media-modal-close {
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid #3a3a3a;
+  border-radius: 50%;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(241, 216, 1, 0.15);
+    border-color: #f1d801;
+  }
+}
+
+.media-modal-player {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border: 1px solid #333;
+  border-radius: 0.8rem;
+
+  iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+}
+
+.media-modal-empty {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  color: #8a8a8a;
+  font-size: 0.8rem;
+}
+
+.media-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.7rem;
+  color: #8a8a8a;
+  font-size: 0.7rem;
+
+  a {
+    color: #f1d801;
+    text-decoration: none;
+
+    &:hover {
+      color: #fff;
+    }
+  }
+}
+
+/* ===== 缓存提示 / 状态 ===== */
+.news-notice {
+  margin-top: 1rem;
+  padding: 0.6rem 0.85rem;
+  color: #d8d5cf;
+  font-size: 0.76rem;
+  line-height: 1.6;
+  background: rgba(241, 216, 1, 0.07);
+  border-left: 3px solid #f1d801;
+  border-radius: 0.3rem;
+}
+
+.news-state {
+  margin-top: 1.5rem;
+  padding: 2.6rem 1.2rem;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px dashed #333;
+  border-radius: 1rem;
+}
+
+.news-state-title {
+  margin: 0;
+  color: #fff;
+  font-size: 1rem;
+  font-style: italic;
+  font-weight: 800;
+}
+
+.news-state-desc {
+  max-width: 32rem;
+  margin: 0.5rem auto 0;
+  color: #8a8a8a;
+  font-size: 0.8rem;
+  line-height: 1.7;
+  word-break: break-word;
+}
+
+.news-state button {
+  margin-top: 1.1rem;
+  padding: 0.55rem 1.3rem;
+  color: #080808;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-style: italic;
+  font-weight: 900;
+  background: #f1d801;
+  border: none;
+  border-radius: 0.4rem 1rem 0.4rem 1rem;
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.18s ease;
+
+  &:hover {
+    background: #ffe94a;
+    transform: translateY(-1px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #6bbd00;
+    outline-offset: 3px;
+  }
+}
+
+/* ===== 骨架屏 ===== */
+.news-skeleton {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr));
+  gap: 1.1rem;
+  margin-top: 1.6rem;
+}
+
+.news-skeleton-card {
+  padding: 1.1rem 1.15rem;
+  background: #101010;
+  border: 1px solid #242424;
+  border-radius: 1.1rem;
+}
+
+.news-skeleton-head {
+  width: 55%;
+  height: 2.4rem;
+  border-radius: 0.6rem;
+}
+
+.news-skeleton-head,
+.news-skeleton-line {
+  background-image: linear-gradient(90deg, #151515 0%, #1f1f1f 50%, #151515 100%);
+  background-size: 24rem 100%;
+  animation: news-shimmer 1.4s linear infinite;
+}
+
+.news-skeleton-line {
+  height: 0.72rem;
+  margin-top: 0.75rem;
+  border-radius: 0.3rem;
+
+  &--title {
+    width: 62%;
+    height: 0.86rem;
+  }
+
+  &--short {
+    width: 44%;
+  }
+}
+
+@keyframes news-shimmer {
+  from {
+    background-position: -24rem 0;
+  }
+
+  to {
+    background-position: 24rem 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .news-toolbar {
+    margin-top: 1.1rem;
+  }
+
+  .news-vendor {
+    margin-right: 1.15rem;
+    font-size: 0.8rem;
+  }
+
+  .game-grid,
+  .news-skeleton {
+    grid-template-columns: 1fr;
+  }
+
+  .game-card {
+    padding: 1rem 0.95rem;
+  }
+
+  .game-stats {
+    gap: 0.65rem;
+
+    .game-stat + .game-stat {
+      padding-left: 0.65rem;
+    }
+  }
+
+  .game-stat-value {
+    font-size: 0.8rem;
+  }
+
+  .game-news-list {
+    max-height: 11rem;
+  }
+
+  .media-modal {
+    padding: 0.8rem;
+  }
+
+  .media-modal-title {
+    font-size: 0.88rem;
+  }
+}

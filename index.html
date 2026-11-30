@@ -4,8 +4,46 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Z-BLOG</title>
+    <!-- 注意：HTML 属性里的根路径由 Vite 自动补 base，不要再写 %BASE_URL%，否则会变成 /ZZZBlog/ZZZBlog/... -->
+    <link rel="preload" as="image" href="/icon/interk-loading.gif" fetchpriority="high" />
+    <style>
+      /* 全局首屏加载动画：复刻 interk.net 的加载屏（深色底 + 右下角透明 GIF，反相成白色） */
+      html { background: #000; }
+      #app-loader {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: flex-end;
+        justify-content: flex-end;
+        box-sizing: border-box;
+        padding: 24px;
+        background: #000;
+        transition: opacity 0.45s ease, visibility 0.45s ease;
+      }
+      #app-loader.is-hidden {
+        opacity: 0;
+        visibility: hidden;
+      }
+      #app-loader img {
+        width: 300px;
+        max-width: 100%;
+        height: auto;
+        /* 原图是透明底上的黑色角色：反相成白色才在黑底上看得见 */
+        filter: invert(1);
+        opacity: 1;
+      }
+      @media (max-width: 767px) {
+        #app-loader { padding: 16px; }
+        #app-loader img { max-width: min(85vw, 530px); }
+      }
+    </style>
   </head>
   <body>
+    <!-- 加载动图取自 interk.net（按需求复刻其首屏加载画面） -->
+    <div id="app-loader" aria-hidden="true">
+      <img src="/icon/interk-loading.gif" alt="加载中" fetchpriority="high" />
+    </div>
     <div id="app"></div>
     <script type="module" src="/app/main.ts"></script>
   </body>

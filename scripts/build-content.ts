@@ -177,7 +177,15 @@ async function main() {
     desc: article.meta.description,
     text: article.searchText,
   }))
-  const routes = ['/', '/article/', '/about/', '/profile/', '/404/', ...articles.map((article) => `/article/${article.meta.id}/`)]
+  const routes = [
+    '/',
+    '/article/',
+    '/entertainment/',
+    '/about/',
+    '/profile/',
+    '/404/',
+    ...articles.map((article) => `/article/${article.meta.id}/`),
+  ]
 
   writeFileSync(resolve(outDir, 'index.json'), JSON.stringify(index))
   writeFileSync(resolve(outDir, 'search-index.json'), JSON.stringify(searchIndex))

@@ -78,7 +78,13 @@ const cgImages = profileImages.cg as string[]
 
         <!-- 名片横幅 -->
         <div class="profile-banner">
-          <span class="profile-banner-art" aria-hidden="true">ZZZ</span>
+          <img
+            class="profile-banner-image"
+            :src="withBase('/img/profile/banner.webp')"
+            alt=""
+            loading="eager"
+            decoding="async"
+          />
           <div class="profile-banner-left">
             <div class="profile-avatar">
               <span class="profile-avatar-level">{{ level }}</span>
