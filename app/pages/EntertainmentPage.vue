@@ -58,14 +58,47 @@ watch(activeTab, (tab) => {
   window.history.replaceState(window.history.state, '', url)
 })
 
-const game = {
-  title: '齿轮汉诺塔',
-  subtitle: '原神同人 · 桑多涅',
-  description: '把所有齿轮按大小顺序挪到另一侧，小齿轮必须始终压在大的上面。以「桑多涅」为主题的齿轮汉诺塔，打开网页即可开始。',
-  href: 'https://yangziyuezy.github.io/GenshinSandroneHanoi/',
-  repo: 'https://github.com/YangZiyueZY/GenshinSandroneHanoi',
-  icon: '/img/tools/genshin-sandrone-hanoi.webp',
+interface GameEntry {
+  key: string
+  title: string
+  subtitle: string
+  description: string
+  href: string
+  repo: string
+  icon: string
+  meta: Array<{ label: string; value: string }>
 }
+
+const games: GameEntry[] = [
+  {
+    key: 'hanoi',
+    title: '齿轮汉诺塔',
+    subtitle: '原神同人 · 桑多涅',
+    description: '把所有齿轮按大小顺序挪到另一侧，小齿轮必须始终压在大的上面。以「桑多涅」为主题的齿轮汉诺塔，打开网页即可开始。',
+    href: 'https://yangziyuezy.github.io/GenshinSandroneHanoi/',
+    repo: 'https://github.com/YangZiyueZY/GenshinSandroneHanoi',
+    icon: '/img/tools/genshin-sandrone-hanoi.webp',
+    meta: [
+      { label: '类型', value: '齿轮解谜' },
+      { label: '平台', value: '浏览器' },
+      { label: '性质', value: '同人 · 开源' },
+    ],
+  },
+  {
+    key: 'ball-arena',
+    title: '绝区零圆球碰碰擂台',
+    subtitle: '绝区零同人 · 1–4 人对战',
+    description: '绝区零同人圆球碰碰擂台：选好玩家数量与对战地图，1–4 人同场开碰，浏览器打开即玩。',
+    href: 'https://yangziyuezy.github.io/Ball-Bumping-Arena-zzz/',
+    repo: 'https://github.com/YangZiyueZY/Ball-Bumping-Arena-zzz',
+    icon: '/img/tools/ball-bumping-arena.webp',
+    meta: [
+      { label: '类型', value: '圆球对战' },
+      { label: '平台', value: '浏览器' },
+      { label: '性质', value: '同人 · 开源' },
+    ],
+  },
+]
 </script>
 
 <template>
@@ -79,48 +112,53 @@ const game = {
 
       <EntTabs v-model:active="activeTab" />
 
-      <!-- ===== 页签一：游戏（专题面板，跳转与源码入口都在面板内） ===== -->
+      <!-- ===== 页签一：游戏（每个游戏一个专题面板） ===== -->
       <section
         v-show="activeTab === 'games'"
         id="ent-panel-games"
-        class="ent-section game-feature"
+        class="game-list"
         role="tabpanel"
         aria-labelledby="ent-tab-games"
       >
-        <div class="game-main">
-          <div class="game-topline">
-            <span class="game-kicker"><span class="game-kicker-mark" aria-hidden="true">//</span>FEATURED GAME</span>
-            <span class="game-status"><span class="game-status-dot" aria-hidden="true"></span>可在线游玩</span>
+        <article v-for="(item, index) in games" :key="item.key" class="game-feature">
+          <div class="game-main">
+            <div class="game-topline">
+              <span class="game-kicker">
+                <span class="game-kicker-mark" aria-hidden="true">//</span>FEATURED GAME {{ String(index + 1).padStart(2, '0') }}
+              </span>
+              <span class="game-status"><span class="game-status-dot" aria-hidden="true"></span>可在线游玩</span>
+            </div>
+
+            <h2 class="game-title">{{ item.title }}</h2>
+            <p class="game-sub">{{ item.subtitle }}</p>
+            <p class="game-desc">{{ item.description }}</p>
+
+            <dl class="game-meta">
+              <div v-for="meta in item.meta" :key="meta.label">
+                <dt>{{ meta.label }}</dt>
+                <dd>{{ meta.value }}</dd>
+              </div>
+            </dl>
+
+            <div class="game-actions">
+              <a class="game-play" :href="item.href" target="_blank" rel="noopener noreferrer">
+                开始游戏
+                <span class="game-play-arrow" aria-hidden="true">↗</span>
+              </a>
+              <a v-if="item.repo" class="game-repo" :href="item.repo" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 8-4 4 4 4"></path>
+                  <path d="m15 8 4 4-4 4"></path>
+                </svg>
+                查看源码
+              </a>
+            </div>
           </div>
 
-          <h2 class="game-title">{{ game.title }}</h2>
-          <p class="game-sub">{{ game.subtitle }}</p>
-          <p class="game-desc">{{ game.description }}</p>
-
-          <dl class="game-meta">
-            <div><dt>类型</dt><dd>齿轮解谜</dd></div>
-            <div><dt>平台</dt><dd>浏览器</dd></div>
-            <div><dt>性质</dt><dd>同人 · 开源</dd></div>
-          </dl>
-
-          <div class="game-actions">
-            <a class="game-play" :href="game.href" target="_blank" rel="noopener noreferrer">
-              开始游戏
-              <span class="game-play-arrow" aria-hidden="true">↗</span>
-            </a>
-            <a class="game-repo" :href="game.repo" target="_blank" rel="noopener noreferrer">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m9 8-4 4 4 4"></path>
-                <path d="m15 8 4 4-4 4"></path>
-              </svg>
-              查看源码
-            </a>
-          </div>
-        </div>
-
-        <figure class="game-visual">
-          <img :src="withBase(game.icon)" :alt="`${game.title} 图标`" loading="lazy" decoding="async" />
-        </figure>
+          <figure class="game-visual">
+            <img :src="withBase(item.icon)" :alt="`${item.title} 图标`" loading="lazy" decoding="async" />
+          </figure>
+        </article>
       </section>
 
       <!-- ===== 页签二：二游资讯（数据来自 GameNewsPull 静态 API） ===== -->
