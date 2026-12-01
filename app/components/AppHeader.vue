@@ -43,7 +43,8 @@ onBeforeUnmount(() => {
     <AppAuthor />
     <SearchBox variant="inline" />
     <ul class="nav-pc relative flex shrink-0 justify-around items-center p-0 mr-4 h-[2.2rem] bg-[#050505] rounded-[2rem] border-[3px] border-[#383838] shadow-[0_0_0_1px_rgba(255,255,255,.1),inset_0_0_4px_rgba(0,0,0,1)]">
-      <li v-for="nav in navList" :key="nav.href" class="w-[6.5rem] xl:w-[9rem] text-white text-center font-bold italic cursor-pointer align-middle">
+      <!-- is-active: 给 :has() 不可用的浏览器兜底（旧版 Firefox/Chrome），样式见 components.less .nav-pc li.is-active -->
+      <li v-for="nav in navList" :key="nav.href" class="w-[6.5rem] xl:w-[9rem] text-white text-center font-bold italic cursor-pointer align-middle" :class="{ 'is-active': isActive(nav.href) }">
         <RouterLink :to="nav.href" class="relative z-0 hover:text-[#808080]" :class="{ active: isActive(nav.href) }">{{ nav.title }}<div class="bg absolute top-1/2 left-1/2 w-[7rem] xl:w-[9.5rem] h-[2.5rem] rounded-[.5rem_1rem] -translate-x-1/2 -translate-y-1/2 skew-x-[var(--inclination-degree)] z-[-1]" /></RouterLink>
       </li>
     </ul>

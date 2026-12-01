@@ -91,6 +91,15 @@ body {
   /* 滚到边界时不把滚动链传给文档，避免地址栏回弹 */
   overscroll-behavior-y: contain;
   outline: none;
+  /* 让滚动容器成为层叠上下文：
+     AppBackground 的 .background 是 position:fixed; z-index:-1，若不在这里截断层叠，
+     它就会上升参与根层叠上下文，按 CSS2.1 附录 E 的第 2 步（负 z-index 子层叠上下文）
+     绘制，早于第 3 步绘制的 body 背景；而 index.html 内联的 html{background:#000}
+     让 body 的背景不再传播给 canvas，于是 body 的 #000 变成实心元素背景，
+     正好把背景大字整块盖住（全设备不可见）。
+     isolation:isolate 只建立层叠上下文，不影响 position:fixed 的包含块（不会被滚动容器裁剪），
+     也不改变 overflow/滚动行为；负 z-index 的装饰层仍在正文之下。 */
+  isolation: isolate;
 }
 
 /* ===== 无障碍：系统开启“减弱动态效果”时停用装饰动画 ===== */

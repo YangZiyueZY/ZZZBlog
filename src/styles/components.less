@@ -117,7 +117,27 @@
       color: black;
     }
 
+    /* 激活态高亮 = 静态底色兜底 + 动画锦上添花。
+       原实现里 .bg 自身没有任何背景，黄色/绿色只由 @keyframes gradient-color
+       写上 background-color；一旦动画不生效，高亮就彻底消失：
+         · prefers-reduced-motion: reduce（main.less 把 duration 压到 .01ms、
+           iteration-count 置 1，且无 fill-mode）→ 动画瞬间结束，颜色回落为透明；
+           Windows 关闭「动画效果」、安卓省电模式、Safari 低电量都属此类；
+         · 浏览器不支持 :has()（Chrome <105 / Firefox <121）→ 动画根本没挂上。
+       因此这里给 .bg 一个静态 background-color（动画运行时会覆盖它，动画结束/
+       被禁用后回落成它），并同时用 li.is-active（Vue 绑定）与 :has() 两种选择器。
+       动画只负责闪烁与缩放，不再承担「画出高亮」这一必需职责。 */
+    &.is-active .bg {
+      background-color: var(--color-flicker-from, #F1D801);
+      animation: gradient-color 1.48s linear infinite, scale-bg .68s linear infinite;
+    }
+
+    /* :has() 版本必须**单独**成一条规则，不能在同一个选择器列表里与上面并列：
+       不支持 :has() 的浏览器（Chrome <105 / Firefox <121）会把整份选择器列表
+       判定为无效并丢弃整条规则——那样连 .is-active 兜底也会一起消失。
+       分成两条后，老浏览器只丢这一条，高亮仍由 li.is-active 提供。 */
     &:has(a.active) .bg {
+      background-color: var(--color-flicker-from, #F1D801);
       animation: gradient-color 1.48s linear infinite, scale-bg .68s linear infinite;
     }
 
@@ -429,7 +449,7 @@
 
 @keyframes gradient-color {
   0% {
-    background-color: var(--color-flicker-from);
+    background-color: var(--color-flicker-from, #F1D801);
   }
 
   50% {
@@ -437,7 +457,7 @@
   }
 
   100% {
-    background-color: var(--color-flicker-from);
+    background-color: var(--color-flicker-from, #F1D801);
   }
 }
 
@@ -1403,8 +1423,11 @@
       border-radius: 2rem 7rem 2rem 3rem;
     }
 
-    /* 仅激活态闪烁点亮（与 .nav-pc :has(a.active) 一致，悬浮不点亮） */
+    /* 仅激活态闪烁点亮（与 .nav-pc :has(a.active) 一致，悬浮不点亮）
+       同样需要静态底色兜底：动画被 prefers-reduced-motion 压缩后，
+       若没有静态 background-color，激活态会变成「黑字 + 无色底」而看不见。 */
     &.active .bg {
+      background-color: var(--color-flicker-from, #F1D801);
       animation: gradient-color 1.48s linear infinite, scale-bg 0.68s linear infinite;
     }
 
@@ -2523,7 +2546,9 @@
     color: #000;
   }
 
+  /* 静态底色兜底，理由同 .nav-pc / .profile-tabs：动画只做闪烁与缩放 */
   &.active .bg {
+    background-color: var(--color-flicker-from, #F1D801);
     animation: gradient-color 1.48s linear infinite, scale-bg 0.68s linear infinite;
   }
 }

@@ -85,6 +85,8 @@ pnpm preview
 | 命令 | 说明 |
 | --- | --- |
 | `pnpm dev` | 生成文章索引并启动 Vite 开发服务器 |
+| `pnpm dev:lan` | 同上，但先打印局域网地址（手机/平板调试用） |
+| `pnpm lan:urls` | 只打印局域网可访问地址，不启动服务 |
 | `pnpm build` | 同步项目数据 → 生成内容 → SSG 构建 → 生成 RSS / sitemap |
 | `pnpm preview` | 预览 `dist/` 构建产物 |
 | `pnpm check` | 生成内容 + `vue-tsc` 类型检查 |
@@ -94,6 +96,18 @@ pnpm preview
 | `pnpm postbuild` | 重新生成 RSS / sitemap / robots / 404 静态页 |
 
 > 开发环境下 `/rss.xml` 由 Vite 中间件实时生成，不会返回 SPA 的 `index.html`。
+
+### 局域网调试（手机 / 平板）
+
+```bash
+pnpm dev:lan            # 终端里会列出 http://<局域网IP>:4321/ 等可用地址
+PORT=4400 pnpm dev:lan  # 换端口
+VITE_ALLOWED_HOSTS=kingdove-pc,blog.lan pnpm dev:lan   # 额外放行主机名
+```
+
+- Vite 6+ 默认只放行 `localhost` / `*.localhost` / IP 字面量，用**机器名或 `.local` 域名**访问会被 Host 校验挡成 403 白页。`vite.config.ts` 已按「本机机器名 + `.local` `.lan` `.home.arpa` `.internal` 后缀」显式放行（没有用 `allowedHosts: true`，仍保留 DNS rebinding 防护）。
+- 端口被占用时 `strictPort` 会直接报错而不是悄悄顺延到 4322，避免分享出去的链接指向空端口。
+- 用 IP 地址访问最稳：部分系统的 mDNS 会把机器名解析到 docker 网桥（`172.17.x.x`）而不是局域网 IP。
 
 ## 写文章
 

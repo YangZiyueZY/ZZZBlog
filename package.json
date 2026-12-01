@@ -5,6 +5,8 @@
   "version": "2.0.0",
   "scripts": {
     "dev": "tsx scripts/build-content.ts && vite",
+    "dev:lan": "tsx scripts/build-content.ts && tsx scripts/lan-urls.ts && vite --host 0.0.0.0",
+    "lan:urls": "tsx scripts/lan-urls.ts",
     "build": "tsx scripts/fetch-projects.ts && tsx scripts/build-content.ts && vite-ssg build && tsx scripts/postbuild.ts",
     "sync:projects": "tsx scripts/fetch-projects.ts",
     "deploy:cf": "pnpm build && npx wrangler pages deploy",
