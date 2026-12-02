@@ -15,7 +15,7 @@ export interface ImageCdnOption {
 }
 
 export const IMAGE_CDN_OPTIONS: ImageCdnOption[] = [
-  { key: 'bili33', label: '哔33 CDN', hint: '默认 · 国内访问较快' },
+  { key: 'bili33', label: '哔33 CDN', hint: '默认 · 国内访问较快，资讯接口也走它' },
   { key: 'jsd', label: 'jsd.onmicrosoft.cn', hint: '镜像' },
   { key: 'jsdmirror', label: 'jsdmirror.com', hint: '镜像' },
   { key: 'jsdmirrorcn', label: 'jsdmirror.cn', hint: '镜像' },
@@ -51,6 +51,23 @@ function buildCdnUrl(key: ImageCdnKey, path: string): string {
     jsdmirrorcn: 'https://cdn.jsdmirror.cn/gh',
   }
   return `${host[key]}/${REPO}@${BRANCH}/${path}`
+}
+
+/** API JSON 在仓库里的目录：与图片共用同一个图床 */
+const API_DIR = 'docs/api/v1'
+
+/** 资讯 API 基址：页面里选哪个 CDN，games.json / latest.json 就从哪个 CDN 取 */
+export function apiBaseForCdn(key: ImageCdnKey): string {
+  return buildCdnUrl(key, API_DIR)
+}
+
+/** 候选 API 基址：当前图床优先，其余按选项顺序兜底（去重） */
+export function apiBaseCandidates(current: ImageCdnKey): string[] {
+  const keys: ImageCdnKey[] = [
+    current,
+    ...IMAGE_CDN_OPTIONS.map((option) => option.key).filter((key) => key !== current),
+  ]
+  return [...new Set(keys.map(apiBaseForCdn))]
 }
 
 /** 把 API 返回的各种图片地址还原成仓库内路径（docs/img/...）；外站图片返回 null */

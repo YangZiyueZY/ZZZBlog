@@ -8,6 +8,7 @@ import type {
   NewsData,
   PublisherGroup,
 } from '../../src/types/gamenews'
+import { apiBaseCandidates, useImageCdn } from './imageCdn'
 
 export type * from '../../src/types/gamenews'
 
@@ -16,23 +17,31 @@ export type * from '../../src/types/gamenews'
  *
  * - games.json 提供每款游戏的版本 / 卡池 / 活动 / 生日 / 官方号；
  * - news/latest.json 提供最新 50 条官方动态，按 game_key 挂到对应游戏卡片上；
- * - jsDelivr 多镜像错峰竞速（国内不同 CDN 节点可用性差异大）；
- * - sessionStorage 缓存 15 分钟，失败时回退旧缓存并标记 stale；
+ * - 数据源跟「图床」设置走：页面里选哪个 CDN（默认哔33），API 就从哪个 CDN 取，
+ *   其余镜像只做兜底；首选之外的成功结果再比 generated_at，避免某个边缘节点的
+ *   旧副本因为「先回」而胜出；
+ * - 请求带 cache: 'no-store'：jsDelivr 系镜像对 @main 回 max-age=604800，不绕开
+ *   的话浏览器会把同一份 JSON 压 7 天，「刷新」按钮形同虚设；
+ * - 缓存有效期 18 小时，起点记在 cookie（zzzblog_news_exp）里，数据本身放
+ *   localStorage；未过期时直接读本地、一个请求都不发，过期才拉 API；
+ * - 拉取失败时回退旧缓存并标记 stale（缓存已过期也照用，总比空白页强）；
  * - 只在客户端执行，SSR 不触发网络。
  */
-const REPO = 'YangZiyueZY/GameNewsPull@main/docs/api/v1'
-const API_BASES = [
-  `https://cdn.jsdelivr.net/gh/${REPO}`,
-  `https://fastly.jsdelivr.net/gh/${REPO}`,
-  `https://gcore.jsdelivr.net/gh/${REPO}`,
-  `https://testingcf.jsdelivr.net/gh/${REPO}`,
-]
-const CACHE_KEY = 'zzzblog:gamenews:v3'
-const HOST_CACHE_KEY = 'zzzblog:gamenews:host'
-const CACHE_TTL = 15 * 60 * 1000
+const CACHE_KEY = 'zzzblog:gamenews:v5'
+/** 资讯缓存有效期：18 小时 */
+const CACHE_TTL = 18 * 60 * 60 * 1000
+/** cookie 只存「过期时刻」，数据在 localStorage（单条 cookie 上限约 4KB，装不下） */
+const CACHE_COOKIE = 'zzzblog_news_exp'
 const FALLBACK_COLOR = '#f1d801'
 const REQUEST_TIMEOUT = 10000
-const MIRROR_STAGGER = 900
+/**
+ * 兜底镜像的错峰间隔。首选图床正常时一次冷启动只发 3 个请求；
+ * 只有它 2.5s 还没回（挂了 / 被墙 / 卡住）才会去敲下一个镜像，
+ * 避免「明明首选很快，还白拉两份 100KB 的 media.json」。
+ */
+const MIRROR_STAGGER = 2500
+/** 首选图床之外的镜像再等这么久，挑 generated_at 最新的那个；首选成功则不等 */
+const FRESH_GRACE = 1000
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -48,15 +57,27 @@ const timestamp = (iso: string): number => {
   return Number.isFinite(value) ? value : 0
 }
 
-async function fetchJson(url: string, timeout = REQUEST_TIMEOUT): Promise<unknown> {
+async function fetchJson(url: string, timeout = REQUEST_TIMEOUT, signal?: AbortSignal): Promise<unknown> {
   const controller = new AbortController()
   const timer = globalThis.setTimeout(() => controller.abort(), timeout)
+  // 竞速里有人先赢时，用它把还在飞的请求掐掉，别让兜底镜像白下一份数据
+  const onAbort = () => controller.abort()
+  if (signal) {
+    if (signal.aborted) controller.abort()
+    else signal.addEventListener('abort', onAbort, { once: true })
+  }
   try {
-    const res = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } })
+    const res = await fetch(url, {
+      signal: controller.signal,
+      // 每次都要新副本：镜像的 max-age 动辄 7 天，靠浏览器缓存永远等不到更新
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+    })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return await res.json()
   } finally {
     globalThis.clearTimeout(timer)
+    signal?.removeEventListener('abort', onAbort)
   }
 }
 
@@ -324,25 +345,89 @@ function buildData(gamesRaw: unknown, newsRaw: unknown, mediaRaw: unknown, asset
 
 /* ===== 缓存 / 请求 ===== */
 
-export function getCachedNews(): NewsData | null {
-  if (typeof window === 'undefined') return null
+/**
+ * 缓存分工：cookie 记「什么时候过期」，localStorage 存数据。
+ *
+ * 为什么不整份塞 cookie：单条 cookie 上限约 4KB，而一份 NewsData 有几百 KB 到
+ * 1MB（12 款游戏 × 各 60 条动态 + 影像），根本放不进去。所以 cookie 只保留一个
+ * 时间戳，浏览器还会按 max-age 自动清理它，够用且不会把请求头撑大。
+ */
+export interface NewsCacheState {
+  savedAt: number
+  /** 已经补拉过完整动态（games/<key>/news.json）的游戏；命中缓存时据此跳过补拉 */
+  hydrated: string[]
+  data: NewsData
+}
+
+function readCookie(name: string): string {
+  if (typeof document === 'undefined') return ''
+  for (const part of document.cookie.split(';')) {
+    const [key, ...rest] = part.trim().split('=')
+    if (key === name) return rest.join('=')
+  }
+  return ''
+}
+
+function writeCookie(name: string, value: string, maxAgeSeconds: number) {
+  if (typeof document === 'undefined') return
   try {
-    const raw = window.sessionStorage.getItem(CACHE_KEY)
+    // path=/ 保证部署在子路径（如 /ZZZBlog）时也读得到；Lax 防止跨站带上
+    document.cookie = `${name}=${value}; path=/; max-age=${maxAgeSeconds}; SameSite=Lax`
+  } catch {
+    // 禁用 cookie 时退化成「每次都校验本地数据」，不影响可用性
+  }
+}
+
+/** cookie 里的过期时刻（epoch ms）；没有或解析失败返回 0 */
+function cacheExpiresAt(): number {
+  const raw = Number(readCookie(CACHE_COOKIE))
+  return Number.isFinite(raw) && raw > 0 ? raw : 0
+}
+
+/** 缓存是否仍在 18 小时有效期内 */
+export function isNewsCacheFresh(now = Date.now()): boolean {
+  return cacheExpiresAt() > now
+}
+
+/**
+ * 读缓存。默认只认未过期的；
+ * ignoreExpiry 用于请求全部失败时的兜底（过期数据也比空白页强）。
+ */
+export function readNewsCache({ ignoreExpiry = false } = {}): NewsCacheState | null {
+  if (typeof window === 'undefined') return null
+  if (!ignoreExpiry && !isNewsCacheFresh()) return null
+  try {
+    const raw = window.localStorage.getItem(CACHE_KEY)
     if (!raw) return null
-    const parsed = JSON.parse(raw) as NewsData
-    return Array.isArray(parsed.vendors) && parsed.vendors.length ? parsed : null
+    const parsed = JSON.parse(raw) as NewsCacheState
+    const data = parsed?.data
+    if (!Array.isArray(data?.vendors) || !data.vendors.length) return null
+    return {
+      savedAt: Number(parsed.savedAt) || 0,
+      hydrated: Array.isArray(parsed.hydrated)
+        ? parsed.hydrated.filter((key): key is string => typeof key === 'string')
+        : [],
+      data,
+    }
   } catch {
     return null
   }
 }
 
-function writeCache(data: NewsData) {
+/** 写数据（不动有效期）：命中缓存后补拉的完整动态也要落盘，下次打开才不用再拉 */
+export function saveNewsCache(data: NewsData, hydrated: string[]) {
   if (typeof window === 'undefined') return
+  const state: NewsCacheState = { savedAt: Date.now(), hydrated, data }
   try {
-    window.sessionStorage.setItem(CACHE_KEY, JSON.stringify(data))
+    window.localStorage.setItem(CACHE_KEY, JSON.stringify(state))
   } catch {
     // 隐私模式 / 配额不足时忽略缓存
   }
+}
+
+/** 拿到新数据后把有效期起点拨到「现在」，重新计 18 小时 */
+function renewNewsCacheTtl() {
+  writeCookie(CACHE_COOKIE, String(Date.now() + CACHE_TTL), Math.floor(CACHE_TTL / 1000))
 }
 
 /** 默认展示的厂商：最新一条官方动态所属的厂商 */
@@ -361,32 +446,16 @@ export function defaultVendorKey(data: NewsData): string {
   return bestKey || data.vendors[0]?.key || ''
 }
 
-function orderedHosts(): string[] {
-  if (typeof window === 'undefined') return [...API_BASES]
-  try {
-    const hint = window.localStorage.getItem(HOST_CACHE_KEY)
-    if (hint && API_BASES.includes(hint)) return [hint, ...API_BASES.filter((base) => base !== hint)]
-  } catch {
-    // localStorage 不可用时按默认顺序
-  }
-  return [...API_BASES]
-}
-
-function rememberHost(endpoint: string) {
-  try {
-    window.localStorage.setItem(HOST_CACHE_KEY, endpoint)
-  } catch {
-    // 忽略
-  }
-}
+/** 候选基址：页面里设置的图床排第一（默认哔33），其余镜像按选项顺序兜底 */
+const candidateBases = (): string[] => apiBaseCandidates(useImageCdn().cdn.value)
 
 const hostLabel = (endpoint: string) => endpoint.replace('https://', '').split('/')[0]
 
-async function loadFromHost(endpoint: string): Promise<NewsData> {
+async function loadFromHost(endpoint: string, signal?: AbortSignal): Promise<NewsData> {
   const [gamesRaw, newsRaw, mediaRaw] = await Promise.all([
-    fetchJson(`${endpoint}/games.json`),
-    fetchJson(`${endpoint}/news/latest.json`),
-    fetchJson(`${endpoint}/media.json`),
+    fetchJson(`${endpoint}/games.json`, REQUEST_TIMEOUT, signal),
+    fetchJson(`${endpoint}/news/latest.json`, REQUEST_TIMEOUT, signal),
+    fetchJson(`${endpoint}/media.json`, REQUEST_TIMEOUT, signal),
   ])
   // endpoint: .../docs/api/v1 → 资源根: .../docs
   return buildData(gamesRaw, newsRaw, mediaRaw, endpoint.replace(/\/api\/v1\/?$/, ''))
@@ -395,13 +464,12 @@ async function loadFromHost(endpoint: string): Promise<NewsData> {
 /** 拉取单款游戏的完整动态（games/<key>/news.json），供卡片内的列表滚动查看 */
 export async function loadGameNews(gameKey: string): Promise<GameNews[]> {
   const errors: string[] = []
-  for (const endpoint of orderedHosts()) {
+  for (const endpoint of candidateBases()) {
     try {
       const raw = await fetchJson(`${endpoint}/games/${gameKey}/news.json`, 8000)
       const news = normalizeNews(raw)
         .filter((item) => item.game_key === gameKey)
         .sort((a, b) => timestamp(b.publishedAt) - timestamp(a.publishedAt))
-      rememberHost(endpoint)
       return news
     } catch (error) {
       errors.push(`${hostLabel(endpoint)}：${(error as Error).message}`)
@@ -410,35 +478,96 @@ export async function loadGameNews(gameKey: string): Promise<GameNews[]> {
   throw new Error(errors.join('；') || '动态接口暂不可用')
 }
 
-export async function loadNews({ force = false } = {}): Promise<NewsData> {
-  const cached = getCachedNews()
-  if (!force && cached && Date.now() - cached.fetchedAt < CACHE_TTL) return cached
+/**
+ * 多镜像竞速（错峰启动，避免首选图床慢时干等）：
+ * - 首选镜像 = 页面里设置的图床，成功即采用，用户的选择优先；
+ * - 首选之外的结果再等 FRESH_GRACE，取 generated_at 最新的那个 —— 否则
+ *   jsDelivr 某个边缘节点还在回 12 小时前的旧副本，却因为「先回」而胜出。
+ */
+function raceFreshest(bases: string[]): Promise<NewsData> {
+  return new Promise<NewsData>((resolve, reject) => {
+    const errors: string[] = []
+    const controller = new AbortController()
+    let settled = false
+    let pending = bases.length
+    let best: NewsData | null = null
+    let graceTimer: ReturnType<typeof setTimeout> | null = null
 
-  const errors: string[] = []
-  const attempts = orderedHosts().map((endpoint, index) => new Promise<NewsData>((resolve, reject) => {
-    // 错峰竞速：上一个镜像迟迟不响应时先启动下一个，谁先成功用谁
-    globalThis.setTimeout(() => {
-      loadFromHost(endpoint).then(
-        (data) => {
-          rememberHost(endpoint)
-          resolve(data)
-        },
-        (error: unknown) => {
-          errors.push(`${hostLabel(endpoint)}：${(error as Error).message}`)
-          reject(error)
-        },
-      )
-    }, index * MIRROR_STAGGER)
-  }))
+    const finish = (data: NewsData) => {
+      if (settled) return
+      settled = true
+      if (graceTimer) clearTimeout(graceTimer)
+      // 已经拿到结果，剩下的镜像请求没必要继续下载
+      controller.abort()
+      resolve(data)
+    }
+
+    bases.forEach((endpoint, index) => {
+      globalThis.setTimeout(() => {
+        if (settled) return
+        loadFromHost(endpoint, controller.signal).then(
+          (data) => {
+            pending -= 1
+            if (settled) return
+            if (index === 0) {
+              finish(data)
+              return
+            }
+            if (!best) {
+              best = data
+              graceTimer = globalThis.setTimeout(() => {
+                const winner = best
+                if (winner) finish(winner)
+              }, FRESH_GRACE)
+              return
+            }
+            if (timestamp(data.generatedAt) > timestamp(best.generatedAt)) best = data
+          },
+          (error: unknown) => {
+            pending -= 1
+            errors.push(`${hostLabel(endpoint)}：${(error as Error).message}`)
+            if (settled || pending > 0) return
+            const winner = best
+            if (winner) finish(winner)
+            else reject(new Error(errors.join('；') || '资讯接口暂不可用'))
+          },
+        )
+      }, index * MIRROR_STAGGER)
+    })
+  })
+}
+
+export interface NewsLoadResult {
+  data: NewsData
+  /** 缓存里已补全过完整动态的游戏 */
+  hydrated: string[]
+  /** true = 直接读的本地缓存，一个 API 请求都没发 */
+  fromCache: boolean
+}
+
+/**
+ * 取资讯。
+ * - 默认先看缓存：cookie 里的 18 小时没过期、本地也有数据 → 直接返回，不发请求；
+ * - force（页面上的「刷新」、切换 CDN）→ 跳过有效期，强制重拉；
+ * - 拉取成功才刷新 cookie 有效期并覆盖本地数据；失败则回退旧缓存并标记 stale。
+ */
+export async function loadNews({ force = false } = {}): Promise<NewsLoadResult> {
+  if (!force) {
+    const cached = readNewsCache()
+    if (cached) return { data: cached.data, hydrated: cached.hydrated, fromCache: true }
+  }
 
   try {
-    const data = await Promise.any(attempts)
-    writeCache(data)
-    return data
-  } catch {
-    const stale = getCachedNews()
-    if (stale) return { ...stale, stale: true }
-    throw new Error(errors.join('；') || '资讯接口暂不可用')
+    const data = await raceFreshest(candidateBases())
+    renewNewsCacheTtl()
+    saveNewsCache(data, [])
+    return { data, hydrated: [], fromCache: false }
+  } catch (error) {
+    const stale = readNewsCache({ ignoreExpiry: true })
+    if (stale) {
+      return { data: { ...stale.data, stale: true }, hydrated: stale.hydrated, fromCache: true }
+    }
+    throw error instanceof Error ? error : new Error('资讯接口暂不可用')
   }
 }
 

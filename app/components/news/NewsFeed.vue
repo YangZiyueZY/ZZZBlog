@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { defaultVendorKey, formatUpdated, loadGameNews, loadNews } from '../../lib/gamenews'
+import { defaultVendorKey, formatUpdated, loadGameNews, loadNews, saveNewsCache } from '../../lib/gamenews'
 import type { GameNews, NewsData } from '../../lib/gamenews'
 import { useCardMasonry } from '../../composables/useCardMasonry'
 import { useImageCdn, type ImageCdnKey } from '../../lib/imageCdn'
@@ -53,7 +53,7 @@ const updated = computed(() => (data.value ? formatUpdated(data.value.generatedA
 const gridRef = ref<HTMLElement | null>(null)
 useCardMasonry(gridRef, active)
 
-/** 图片图床：默认哔33，可切 jsDelivr 系镜像或直连 */
+/** 图床：图片与资讯接口共用，默认哔33，可切其它镜像或直连 */
 const { cdn: imageCdn, options: cdnOptions, setCdn } = useImageCdn()
 const cdnOpen = ref(false)
 const cdnRef = ref<HTMLElement | null>(null)
@@ -138,27 +138,41 @@ async function hydrateVendor(vendorKey: string) {
   const vendor = vendors.value.find((group) => group.key === vendorKey)
   if (!vendor) return
 
+  let fetched = false
   await Promise.all(vendor.games.map(async (game) => {
     if (loadedNews.has(game.key)) return
     loadedNews.add(game.key)
     try {
       const news = await loadGameNews(game.key)
-      if (news.length) applyGameNews(game.key, news)
+      if (news.length) {
+        applyGameNews(game.key, news)
+        fetched = true
+      }
     } catch {
       loadedNews.delete(game.key)
     }
   }))
+
+  // 补全后的完整列表写回缓存：没到 18 小时的下次打开直接命中，不再单独请求
+  if (fetched && data.value) saveNewsCache(data.value, [...loadedNews])
 }
 
 async function load(force = false) {
-  if (force) refreshing.value = true
-  else status.value = 'loading'
+  if (force) {
+    refreshing.value = true
+    // 强制刷新连每款游戏的完整动态一起重拉，否则卡片里的列表还是上次那份
+    loadedNews.clear()
+  } else {
+    status.value = 'loading'
+  }
 
   try {
-    const next = await loadNews({ force })
-    data.value = next
-    if (!next.vendors.some((group) => group.key === activeVendor.value)) {
-      activeVendor.value = pickVendor(next)
+    const result = await loadNews({ force })
+    data.value = result.data
+    // 缓存里已经补全过完整动态的游戏，不再单独拉 games/<key>/news.json
+    for (const key of result.hydrated) loadedNews.add(key)
+    if (!result.data.vendors.some((group) => group.key === activeVendor.value)) {
+      activeVendor.value = pickVendor(result.data)
     }
     status.value = 'ready'
     void hydrateVendor(activeVendor.value)
@@ -174,6 +188,12 @@ watch(activeVendor, (key) => {
   if (!key) return
   syncHash(key)
   void hydrateVendor(key)
+})
+
+/** 换图床 = 换数据源：信息流和每款游戏的动态都要从新 CDN 重拉 */
+watch(imageCdn, () => {
+  loadedNews.clear()
+  void load(true)
 })
 
 /** 手动改地址栏 hash 时同步切换厂商 */
@@ -218,8 +238,8 @@ onBeforeUnmount(() => {
               type="button"
               :aria-expanded="cdnOpen"
               aria-haspopup="menu"
-              :aria-label="`图片图床：${currentCdnLabel}`"
-              title="静态图（图标 / 影像封面）走哪个图床"
+              :aria-label="`数据源：${currentCdnLabel}`"
+              title="图片与资讯接口都走这个 CDN"
               @click="toggleCdn"
             >
               <span class="news-cdn-value">{{ currentCdnLabel }}</span>
@@ -239,7 +259,7 @@ onBeforeUnmount(() => {
             </button>
           </div>
 
-          <ul v-if="cdnOpen" ref="cdnMenuRef" class="news-cdn-menu" role="menu" aria-label="图片图床" :style="cdnMenuStyle">
+          <ul v-if="cdnOpen" ref="cdnMenuRef" class="news-cdn-menu" role="menu" aria-label="数据源（图床）" :style="cdnMenuStyle">
             <li v-for="option in cdnOptions" :key="option.key">
               <button
                 type="button"
