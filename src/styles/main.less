@@ -102,14 +102,22 @@ body {
   isolation: isolate;
 }
 
-/* ===== 无障碍：系统开启“减弱动态效果”时停用装饰动画 ===== */
+/* ===== 动效策略 =====
+   2026-12 修正。这里原本是「系统开了『减弱动态效果』就把 * 的 animation-duration 压到
+   .01ms、iteration-count 置 1」，一刀切的结果是整站看着像坏了：
+     · 背景大字的倾斜角当时只写在 @keyframes slide 里，动画一停就回落到无旋转的
+       静态 transform —— 大字水平摊在背景上（实测 skew 由 -15° 变 0°）；
+     · 导航高亮闪烁、卡片悬浮过渡一起消失，交互反馈全没了。
+   现在的分工：
+     1) 静态外观（倾斜角、高亮底色、圆角、间距）一律写在普通样式里，不依赖动画
+        —— 见 components.less 的 .slide-container 与 .nav-pc li .bg；
+     2) 背景斜向滑动、导航高亮闪烁是这套设计的身份，不再因为系统偏好被整体抹掉；
+     3) 仍然尊重的一条：减弱动态效果时关闭平滑滚动（长距离滚动最容易引起眩晕，
+        而且它不影响任何静态呈现）。
+   日后若要提供站内「减少动效」开关，把下面这条改成 html[data-motion='reduced']，
+   再补一条 animation-duration/iteration-count 的覆盖即可。 */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  html {
     scroll-behavior: auto !important;
   }
 }

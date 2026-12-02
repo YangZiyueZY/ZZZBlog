@@ -34,7 +34,12 @@
     position: absolute;
     top: 50%;
     left: 50%;
-    transform: translate(-50%, -50%);
+    /* 倾斜角必须写在静态 transform 上，不能只存在于 @keyframes slide 里。
+       以前只写在关键帧：一旦动画没跑（系统「减弱动态效果」把 duration 压到 .01ms、
+       或调试时暂停动画），元素就回落到无旋转的静态 transform，
+       24rem 大字会水平摊在背景上 —— 那是最显眼的「破相」。
+       现在动画只负责横向位移，静态态也是一面斜的大字墙。 */
+    transform: translate(-50%, -50%) rotateZ(-15deg);
     z-index: -1;
     // 常驻合成层，避免每帧重绘
     will-change: transform;
