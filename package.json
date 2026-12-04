@@ -16,7 +16,6 @@
     "content": "tsx scripts/build-content.ts",
     "postbuild": "tsx scripts/postbuild.ts",
     "comments:mock": "tsx scripts/comments-mock.ts",
-    "admin:deploy": "wrangler pages deploy \"../admin WebUI\" --project-name=zzzblog-admin --branch=main",
     "lint": "eslint ."
   },
   "dependencies": {

@@ -85,13 +85,13 @@ npx wrangler secret put ADMIN_TOKEN
 npx wrangler secret put IP_SALT
 
 # 4. 部署
-pnpm deploy
+pnpm deploy:worker
 ```
 
 部署后：
 
 1. 把 Worker 域名写进 `public/comments-config.json` 的 `apiBaseUrl`；
-2. 把线上站点来源（含协议与端口）加进 `../ZZZBlogComments/wrangler.toml` 的 `ALLOWED_ORIGINS`，重新 `pnpm deploy`；
+2. 把线上站点来源（含协议与端口）加进 `../ZZZBlogComments/wrangler.toml` 的 `ALLOWED_ORIGINS`，重新 `pnpm deploy:worker`；
 3. 重新构建并发布静态站（`pnpm build` + 对应平台部署），让新的 `comments-config.json` 生效。
 
 ## 浏览统计
@@ -106,8 +106,8 @@ pnpm deploy
 
 ## 管理后台
 
-管理后台已从博客主站拆出，独立部署在 Cloudflare Pages：<https://admin.sumuxi.cfd/>（项目 `zzzblog-admin`）。
-发布后台：在仓库根执行 `pnpm admin:deploy`（脚本已指向仓库外的 `../admin WebUI`）。接口地址在 [admin WebUI/admin.js](<../../admin WebUI/admin.js>) 的 `API_BASE`，CSP 白名单在 [admin WebUI/_headers](<../../admin WebUI/_headers>)。输入 Worker 的 `ADMIN_TOKEN` 登录：
+管理后台已从博客主站拆出，独立部署在 Cloudflare Pages：<https://admin.sumuxi.cfd/>（项目 `adminwebui`，已关联 GitHub 私有仓库 `YangZiyueZY/adminWebUI`）。
+发布后台：在 `../admin WebUI/` 提交并推送到该仓库 `main`，Cloudflare 自动构建；源码不在 Blog 仓库。接口地址在 [admin WebUI/admin.js](<../../admin WebUI/admin.js>) 的 `API_BASE`，CSP 白名单在 [admin WebUI/_headers](<../../admin WebUI/_headers>)。输入 Worker 的 `ADMIN_TOKEN` 登录：
 
 - 统计卡：待审核 / 已通过 / 垃圾 / 总数 / 今日新增
 - 状态筛选与关键词搜索（昵称、邮箱、正文、文章标识）

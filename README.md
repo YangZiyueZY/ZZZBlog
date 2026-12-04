@@ -222,7 +222,7 @@ export const siteConfig = {
 │   ├── styles/               # LESS 样式（Tailwind 管工具类）
 │   └── types/
 ├── scripts/                  # 内容构建、RSS、项目同步、PWA 图标、评论 mock
-├── （本地兄弟目录 admin WebUI/ 独立管理后台，不属于本仓库；Cloudflare Pages 项目 zzzblog-admin）
+├── （本地兄弟目录 admin WebUI/ 独立管理后台，不属于本仓库；GitHub 私有仓库 + Cloudflare Pages 项目 adminwebui）
 ├── （本地兄弟目录 ZZZBlogComments/ 评论 / 浏览统计 Worker + D1，不属于本仓库）
 ├── public/                   # 静态资源（img/ 目录规范见 docs/static-assets.md、图标、加载动画、comments-config.json）
 ├── assets/readme/            # README 演示图
@@ -278,7 +278,7 @@ SITE_URL=https://example.com SITE_BASE=/blog pnpm build
 - `../ZZZBlogComments/`：独立子项目，零依赖 Worker + D1，存评论 / 点赞 / 限流；接口契约见 [docs/comments-api.md](docs/comments-api.md)
 - 前台：`app/components/comments/` + `src/styles/comments.less`，与文章页同一套深色 / 酸性黄视觉
 - 功能：嵌套回复、点赞、最新 / 最热排序、分页、站长标识、待审核开关、蜜罐与频率限制、Turnstile 人机验证
-- 后台：独立 Pages 站点 `https://admin.sumuxi.cfd/`（项目 `zzzblog-admin`，源码在本地兄弟目录 `../admin WebUI/`，**不在本仓库**；在仓库根执行 `pnpm admin:deploy` 即可上传该目录），用 `ADMIN_TOKEN` 登录，支持评论审核与浏览统计修正
+- 后台：独立 Pages 站点 `https://admin.sumuxi.cfd/`（项目 `adminwebui`，已关联 GitHub 私有仓库 `YangZiyueZY/adminWebUI`，源码在本地兄弟目录 `../admin WebUI/`，**不在本仓库**；推送到该仓库 `main` 即自动部署），用 `ADMIN_TOKEN` 登录，支持评论审核与浏览统计修正
 - 配置：`public/comments-config.json` 可覆盖 Worker 域名（默认评论 `https://comments.ailian.kdns.fr`、浏览 `https://views.ailian.kdns.fr`），改完重新部署静态站即可
 
 本地不部署 Worker 也能看 UI：`pnpm comments:mock` 起一个内存 mock，再 `pnpm dev`。

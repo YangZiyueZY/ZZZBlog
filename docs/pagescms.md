@@ -113,7 +113,7 @@ actions:
 9. **20 MB 单文件上限**（官方文档未写，源码确认）；超限的单个文件失败，整批继续。
 10. **没有内置预览**（官方无 preview 功能）；要预览就用分支 + 平台预览部署。
 11. `.pages.yml` 里**没有** `extension` 键、`media.folders` 键；文件名的扩展名直接写在模板里。
-12. 后台（`admin WebUI/`）是独立的 Cloudflare Pages 站点 `admin.sumuxi.cfd`，与 Pages CMS **无关**，别在 CMS 里找评论审核入口。
+12. 后台（`admin WebUI/`）是独立的私有 GitHub 仓库 + Cloudflare Pages 站点 `admin.sumuxi.cfd`，与 Pages CMS **无关**，别在 CMS 里找评论审核入口。
 
 ## 7. 改完配置后的自检清单
 

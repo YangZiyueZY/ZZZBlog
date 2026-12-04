@@ -31,7 +31,7 @@
 | 项目 | 位置 | GitHub | 部署 |
 | --- | --- | --- | --- |
 | 主博客 | `Blog/` | ✅ 仓库根 | Cloudflare Pages（root 为空目录，构建 `pnpm build`，产物 `dist`）/ GitHub Pages / Firebase 等 |
-| 管理后台 | `admin WebUI/` | ❌ 不上 GitHub | Cloudflare Pages 项目 `zzzblog-admin`，域名 `admin.sumuxi.cfd` |
+| 管理后台 | `admin WebUI/` | ✅ 私有仓库 `YangZiyueZY/adminWebUI` | Cloudflare Pages 项目 `adminwebui`（GitHub 集成），域名 `admin.sumuxi.cfd` |
 
 ## 常用命令
 
@@ -40,11 +40,14 @@
 cd Blog
 pnpm dev          # 本地开发
 pnpm build        # 构建 dist/
-pnpm admin:deploy # 发布后台：wrangler pages deploy "../admin WebUI"
+
+# 管理后台（独立私有仓库，推 main 后 Cloudflare 自动构建）
+cd "../admin WebUI"
+git add -A && git commit -m "..." && git push origin main
 
 # 评论 / 浏览 Worker（独立子项目）
 cd ../ZZZBlogComments
-pnpm deploy
+pnpm deploy:worker
 
 # 后台目录不参与博客构建，也没有独立 package.json
 ls "admin WebUI"
