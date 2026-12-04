@@ -24,11 +24,12 @@ v2 使用 **Vue 3 + Vite + vite-ssg** 构建：页面在构建期预渲染为静
 
 | 路由 | 说明 |
 | --- | --- |
-| `/article/` | 文章瀑布流列表，封面懒加载 + 加载动画 |
-| `/article/:id/` | 文章详情：目录联动、阅读进度、图片预览、代码复制、上下篇 |
+| `/article/` | 文章瀑布流列表，封面懒加载 + 加载动画，可按分类筛选 |
+| `/article/:id/` | 文章详情：目录联动、阅读进度、图片预览、代码复制、上下篇、评论区 |
 | `/entertainment/` | 娱乐：「游戏」与「二游资讯」两个标签页 |
 | `/about/` | 更多：友链、工具、站点入口 |
 | `/profile/` | 个人主页：名片横幅、项目、徽章、画廊、工具 |
+| 独立后台 | <https://admin.sumuxi.cfd/>：评论审核 / 浏览统计（Cloudflare Pages，不收录） |
 | `/404/` | 未找到 |
 
 ## 功能特性
@@ -47,6 +48,10 @@ v2 使用 **Vue 3 + Vite + vite-ssg** 构建：页面在构建期预渲染为静
 - 顶部阅读进度条、图片点击放大、代码块一键复制、上一篇 / 下一篇
 - 站内搜索：构建期注入标题与正文索引，前端即时过滤、关键词高亮、方向键选择
 - PWA：可安装、预缓存产物、页面 NetworkFirst 运行时缓存，支持离线阅读
+- 文章分类：frontmatter `categories` 自动汇总，文章页 / 列表页各有一块可折叠分类卡，列表页支持 `?category=` 筛选
+- 浏览数：Cloudflare Worker + D1 实时统计，每次访问 +1；后台额外按访客/日期去重展示今日访客
+- 文章底部评论区：Cloudflare Workers + D1 自托管，支持回复、点赞、排序、审核与站长标识，界面沿用深色 / 酸性黄主题
+- 评论管理后台（`https://admin.sumuxi.cfd/`）：独立 Cloudflare Pages，统计、筛选、搜索、审核、置顶、站长回复、删除与浏览数修正；发表评论前需通过主题化的 Cloudflare Turnstile 验证条
 
 ### 娱乐 · 二游资讯
 
@@ -64,11 +69,16 @@ v2 使用 **Vue 3 + Vite + vite-ssg** 构建：页面在构建期预渲染为静
 - 全局滚动容器：文档本身不滚动，移动端浏览器地址栏不会随滚动收起，`100vh` 不再抖动
 - 首屏加载动画（深色底 + 右下角角色动画），挂载完成后淡出
 - RSS、sitemap、robots、canonical、JSON-LD 结构化数据开箱即用
-- 支持 Pages CMS 在网页端管理文章与封面
+- 支持 Pages CMS 在网页端管理文章与封面（配置与流程见 [docs/pagescms.md](docs/pagescms.md)）
 
 ## 快速开始
 
 环境要求：Node.js 20+、pnpm 10。
+
+> 本目录是**主博客的独立 Git 仓库**（GitHub 仓库根）。管理后台 `../admin WebUI/` 是另一个本地项目，**不进入本仓库 / 不上 GitHub**。
+> 下面的命令都在本仓库根（即本目录）执行。
+>
+> **维护约定（强制）**：每次更新（含重大更新）都必须同步更新 `../长期记忆/` 中相关记忆；没有同步长期记忆的变更视为未完成。详见 [长期记忆/README.md](../长期记忆/README.md)。
 
 ```bash
 # 1. 安装依赖
@@ -111,7 +121,9 @@ VITE_ALLOWED_HOSTS=kingdove-pc,blog.lan pnpm dev:lan   # 额外放行主机名
 
 ## 写文章
 
-在 `src/content/articles/` 下新建 Markdown 文件，frontmatter 由 zod schema 校验：
+在 `src/content/articles/` 下新建 Markdown 文件，frontmatter 由 zod schema 校验。
+
+> 也可以不改仓库直接用网页端 Pages CMS 管理文章与封面：配置在仓库根 `.pages.yml`，使用说明、媒体上传目录与常见坑见 [docs/pagescms.md](docs/pagescms.md)。
 
 ```markdown
 ---
@@ -121,7 +133,7 @@ description: 文章摘要（用于列表卡片与搜索结果）
 views: 0
 createTime: '2026-08-29 12:00:00'
 modifiedTime: '2026-08-29 12:00:00'
-cover: ['/img/cover.webp']
+cover: ['/img/articles/cover.webp']
 tags: ['标签']
 categories: ['分类']
 ---
@@ -130,8 +142,18 @@ categories: ['分类']
 ```
 
 - 日期建议加引号，避免 YAML 自动转成 Date；Pages CMS 保存的未加引号日期由 schema 统一兼容
-- `cover` 使用 `public/img/` 下的路径（以 `/img` 开头），构建时会自动补全站点子路径
+- `cover` 使用 `public/img/articles/` 下的路径（以 `/img/articles/` 开头），构建时会自动补全站点子路径；静态资源目录规范见 [docs/static-assets.md](docs/static-assets.md)
 - `id` 同时决定文章详情页地址 `/article/<id>/`，请不要与已有文章重复
+- `views` 字段仅为兼容旧内容保留，不再直接展示；真实浏览数由 Worker 统计（见 [docs/comments.md](docs/comments.md)）
+- `categories` 会汇总成「文章分类」卡：文章页 hero 下方一条、列表页顶部一块，**默认折叠**，点击展开；一篇可填多个分类，没填的归入「随笔」
+- 默认展示 `随笔 / 技术 / AI / 资讯` 四个分类（`src/config/site.ts` 的 `articleCategories` 可改）；暂时没有文章的分类计数为 0、颜色变淡
+- 新增分类不需要改代码，写进任意文章的 `categories` 后构建时会自动出现在卡片里
+
+分类卡默认折叠，点击「展开」才显示分类 chips；列表页可按分类筛选（`/article/?category=随笔`）：
+
+<img src="assets/readme/preview-categories.webp" alt="文章详情页分类条（默认折叠）" width="100%"/>
+
+<img src="assets/readme/preview-categories-list.webp" alt="文章列表页分类卡（默认折叠）" width="100%"/>
 
 ## 站点配置与部署路径
 
@@ -178,13 +200,15 @@ export const siteConfig = {
 
 ## 项目结构
 
+> 以下路径相对于本仓库根。`.github/`、`.pages.yml`、`.gitignore`、`README.md` 都在仓库根；`admin WebUI/` 是本地兄弟目录，不属于本仓库。
+
 ```
 ├── app/                      # Vue 应用
-│   ├── components/           # 头部、文章卡、资讯卡片、影像播放层…
-│   ├── composables/          # 搜索、目录、瀑布流、滚动、文章进度…
+│   ├── components/           # 头部、文章卡、资讯卡片、评论组件…
+│   ├── composables/          # 搜索、目录、瀑布流、滚动、文章进度、评论…
 │   ├── constants/nav.ts      # 顶部导航与娱乐页签
 │   ├── layouts/              # DefaultLayout（SEO / 页头页脚 / 图标变量）
-│   ├── lib/                  # 内容、图床、滚动、GameNewsPull 数据层
+│   ├── lib/                  # 内容、图床、滚动、GameNewsPull 数据层、评论 API 客户端
 │   ├── pages/                # 路由页面（文章 / 娱乐 / 更多 / 主页 / 404）
 │   └── router/
 ├── src/
@@ -193,11 +217,13 @@ export const siteConfig = {
 │   ├── data/                 # 项目卡片静态数据与自动快照
 │   ├── styles/               # LESS 样式（Tailwind 管工具类）
 │   └── types/
-├── scripts/                  # 内容构建、RSS、项目同步、PWA 图标
-├── public/                   # 静态资源（图片、图标、加载动画）
+├── scripts/                  # 内容构建、RSS、项目同步、PWA 图标、评论 mock
+├── （本地兄弟目录 admin WebUI/ 独立管理后台，不属于本仓库；Cloudflare Pages 项目 zzzblog-admin）
+├── worker/                   # Cloudflare Worker + D1 评论 / 浏览后端
+├── public/                   # 静态资源（img/ 目录规范见 docs/static-assets.md、图标、加载动画、comments-config.json）
 ├── assets/readme/            # README 演示图
 ├── vite.config.ts            # Vite / SSG / PWA / RSS 开发中间件
-└── .github/workflows/        # GitHub Pages 部署
+└── （.github/workflows/  # GitHub Pages 部署，在仓库根；.pages.yml 为 Pages CMS 配置）
 ```
 
 ## 部署
@@ -206,6 +232,7 @@ export const siteConfig = {
 
 - 构建命令：`pnpm build`
 - 产物目录：`dist/`
+- 项目目录：**本仓库根**——各平台面板里的 Root / Base directory 留空（或填 `/`）；GitHub 仓库根就是主博客项目，平台 dashboard 设置不在代码里，需手动确认
 - Node：20.19+（CI 使用 24）
 
 ### GitHub Pages（默认）
@@ -216,12 +243,12 @@ export const siteConfig = {
 
 ### Netlify / Vercel / Cloudflare Pages
 
-导入仓库即可，构建命令 `pnpm build`、产物目录 `dist`；仓库已附带 [`netlify.toml`](netlify.toml)、[`vercel.json`](vercel.json)，Cloudflare Pages 可直接使用根目录的 [`wrangler.toml`](wrangler.toml)（`pages_build_output_dir = "./dist"`）。这些平台的默认域名是根路径，`SITE_URL` 会从平台环境变量自动识别，**无需额外配置**。
+导入仓库后 **Root / Base directory 留空（仓库根）**，构建命令 `pnpm build`、产物目录 `dist`；配置已随源码放在仓库根（[`netlify.toml`](netlify.toml)、[`vercel.json`](vercel.json)、[`wrangler.toml`](wrangler.toml) 的 `pages_build_output_dir = "./dist"`）。这些平台的默认域名是根路径，`SITE_URL` 会从平台环境变量自动识别，**无需额外配置**。
 
-> **Cloudflare Pages 注意**：不要直接上传仓库根目录，也不要把「构建输出目录」留空或设为 `/`——那样部署出去的是源码里的 `index.html`（入口是 `/app/main.ts`），页面会白屏。正确做法二选一：
+> **Cloudflare Pages 注意**：Git 集成时 **Root directory 留空（仓库根）**，Build command 填 `pnpm build`，Build output directory 填 `dist`；不要把「构建输出目录」留空或设为 `/`——那样部署出去的是源码里的 `index.html`（入口是 `/app/main.ts`），页面会白屏。
 >
-> - **Git 集成**：连仓库后，Build command 填 `pnpm build`，Build output directory 填 `dist`，Root directory 留空；
-> - **本地直传**：`pnpm deploy:cf`（等同 `pnpm build && npx wrangler pages deploy`，由 `wrangler.toml` 指定上传 `dist`）。
+> - **Git 集成**：连仓库后，Root directory = 空，Build command = `pnpm build`，Build output = `dist`；
+> - **本地直传**：在仓库根执行 `pnpm deploy:cf`（等同 `pnpm build && npx wrangler pages deploy`，由 `wrangler.toml` 指定上传 `dist`）。
 
 ### 部署在其它子路径
 
@@ -232,6 +259,26 @@ SITE_URL=https://example.com SITE_BASE=/blog pnpm build
 ```
 
 > 从 GitHub Pages 迁移到根域名平台后，旧的 `/ZZZBlog/...` 链接会在根路径构建的 `404.html` 里自动去掉前缀并跳转一次，无需平台重定向规则。
+
+## 评论系统（Cloudflare Workers + D1）
+
+文章详情页底部的评论区参考 [anghunk/cwd](https://github.com/anghunk/cwd) 的思路，后端自托管在 Cloudflare。
+
+<img src="assets/readme/preview-comments.webp" alt="文章详情页底部的评论区（桌面端）" width="100%"/>
+
+<img src="assets/readme/preview-turnstile.webp" alt="主题化 Cloudflare Turnstile 验证条" width="100%"/>
+
+<img src="assets/readme/preview-admin.webp" alt="独立评论管理后台 admin.sumuxi.cfd" width="100%"/>
+
+
+- `worker/`：零依赖 Worker，D1 存评论 / 点赞 / 限流，接口契约见 [docs/comments-api.md](docs/comments-api.md)
+- 前台：`app/components/comments/` + `src/styles/comments.less`，与文章页同一套深色 / 酸性黄视觉
+- 功能：嵌套回复、点赞、最新 / 最热排序、分页、站长标识、待审核开关、蜜罐与频率限制、Turnstile 人机验证
+- 后台：独立 Pages 站点 `https://admin.sumuxi.cfd/`（项目 `zzzblog-admin`，源码在本地兄弟目录 `../admin WebUI/`，**不在本仓库**；在仓库根执行 `pnpm admin:deploy` 即可上传该目录），用 `ADMIN_TOKEN` 登录，支持评论审核与浏览统计修正
+- 配置：`public/comments-config.json` 可覆盖 Worker 域名（默认评论 `https://comments.ailian.kdns.fr`、浏览 `https://views.ailian.kdns.fr`），改完重新部署静态站即可
+
+本地不部署 Worker 也能看 UI：`pnpm comments:mock` 起一个内存 mock，再 `pnpm dev`。
+完整部署步骤、管理员接口与排障见 [docs/comments.md](docs/comments.md)。
 
 ## 技术栈
 
@@ -244,6 +291,7 @@ SITE_URL=https://example.com SITE_BASE=/blog pnpm build
 - [feed](https://github.com/jpmonette/feed) — RSS 生成
 - [zod](https://zod.dev) — frontmatter 校验
 - [sharp](https://sharp.pixelplumbing.com) — 构建期图片处理
+- [Cloudflare Workers](https://workers.cloudflare.com) + [D1](https://developers.cloudflare.com/d1/) — 评论后端与数据库
 
 ## 参考与致谢
 
@@ -252,6 +300,7 @@ SITE_URL=https://example.com SITE_BASE=/blog pnpm build
 - [KawaYiLab/InterKnot-Web](https://github.com/KawaYiLab/InterKnot-Web) — 绳网界面风格的参考来源
 - [YangZiyueZY/GameNewsPull](https://github.com/YangZiyueZY/GameNewsPull) — 二游资讯数据与影像资源
 - [interk.net](https://interk.net) — 首屏加载画面与下拉框样式的参考
+- [anghunk/cwd](https://github.com/anghunk/cwd) — 评论区功能与接口设计的参考
 - [oil-oil/beautify-github-readme](https://github.com/oil-oil/beautify-github-readme) — README 的编写方法论来源
 
 ## License

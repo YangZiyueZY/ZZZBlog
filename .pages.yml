@@ -1,52 +1,90 @@
-# Pages CMS 配置（https://pagescms.org/docs/configuration/）
-# 在 https://app.pagescms.org 用 GitHub 账号连接本仓库后即可在网页端管理文章。
-# 文章存储：src/content/articles/（schemas 见 src/content/schema.ts）
-# 封面图存储：public/img/（写入 frontmatter 时以 /img 前缀引用，与现有 cover 格式一致）
+# Pages CMS 配置 —— 文件必须位于【仓库根】，文件名固定 .pages.yml（不支持自定义路径 / 多配置）
+# 官方文档：https://pagescms.org/docs/configuration/
+# 使用说明与常见坑：docs/pagescms.md
+#
+# 主博客仓库根即本目录；后台 ../admin WebUI/ 是仓库外的本地项目。
+# 因此这里所有内容 / 媒体路径都相对【仓库根】书写，不带 Blog/ 前缀。
+#   - 文章：src/content/articles/*.md（frontmatter 由 src/content/schema.ts 校验）
+#   - 配图：public/img/articles/ → 站点公开路径 /img/articles/...
 
 media:
-  input: public/img
-  output: /img
-  # 保留上传时的原始文件名（现有封面多为中文名，不做转写/乱序化）
-  rename: false
-  extensions: [webp, png, jpg, jpeg, svg, gif]
+  # 命名为 articles 的媒体库：文章封面 / 正文配图专用
+  - name: articles
+    label: 文章配图
+    icon: Image01
+    # input  = 仓库内目录（相对仓库根，不带首尾斜杠）
+    # output = 写进 frontmatter 的公开前缀（不带尾斜杠），与 cover: /img/articles/xxx.webp 对应
+    input: public/img/articles
+    output: /img/articles
+    categories: [image]
+    # 保留上传时的原始文件名：现有配图多为中文名（薇薇安·班希.webp 等），
+    # rename: safe/true 会把中文名压成 file.webp（多张同名会互相加后缀），不要用。
+    rename: false
+    # 库的 extensions 同时限制上传与浏览，图片字段取其与字段 extensions 的交集，故这里要写全
+    extensions: [webp, png, jpg, jpeg, avif, gif, svg]
+    commit:
+      templates:
+        create: "chore(img): 上传配图 {path}"
+        update: "chore(img): 替换配图 {path}"
+        delete: "chore(img): 删除配图 {path}"
+        rename: "chore(img): 移动配图 {oldPath} -> {newPath}"
 
 settings:
-  # 保存时不删除 schema 之外的既有 frontmatter 键，避免误清未知字段
+  # 字段未覆盖的既有 frontmatter 键（如旧内容里的 views）必须保留，否则保存时会被删除
   content:
     merge: true
   commit:
+    identity: app
+    # 允许编辑者在提交时自定义提交信息（模板作为默认值）
+    allowCustomMessage: true
     templates:
-      create: "feat: 新增文章 {path}"
-      update: "docs: 更新文章 {path}"
-      delete: "chore: 删除文章 {path}"
-      rename: "chore: 移动文章 {oldPath} -> {newPath}"
+      create: "feat(content): 新增文章 {path}"
+      update: "docs(content): 更新文章 {path}"
+      delete: "chore(content): 删除文章 {path}"
+      rename: "chore(content): 移动文章 {oldPath} -> {newPath}"
 
 content:
   - name: articles
     label: 文章
     type: collection
+    # 相对仓库根
     path: src/content/articles
     format: yaml-frontmatter
-    # 与仓库内现有命名一致：1.md、2.md……；创建时允许手动改名
+    # 文章目录是平的：忽略子目录，避免误建的子目录被当成条目
+    subfolders: false
+    # 目录里的 README 等说明文件不进入条目列表
+    exclude: [README.md]
+    # 与仓库现有命名一致：1.md、4.md…（{fields.id} 令牌合法）；新建时允许手改文件名
     filename:
       template: "{fields.id}.md"
       field: create
     view:
+      fields: [id, title, createTime, modifiedTime, categories]
       primary: title
-      sort: createTime
-      order: desc
+      # 注意：view.sort 必须是【数组】，写单个字符串会让整份配置校验失败（Invalid）
+      sort: [createTime, title]
+      search: [title, description, tags, categories]
+      # order 只能写在 default 里；顶层写 view.order 是未知键，会被忽略
+      default:
+        sort: createTime
+        order: desc
     actions:
-      # 一键触发仓库已有的部署工作流（.github/workflows/deploy.yml）
+      # 触发仓库根的部署工作流（.github/workflows/deploy.yml）
+      # 该工作流已声明 workflow_dispatch.inputs.payload
       - name: deploy
         label: 构建并发布
-        scope: collection
+        icon: Rocket01
         workflow: deploy.yml
+        scope: collection
     fields:
       - name: id
         label: 文章 ID
         type: number
         required: true
-        description: 唯一数字，决定网址 /article/{id}/，不可与现有文章重复
+        description: 唯一数字，决定文章地址 /article/{id}/，不可与现有文章重复
+        options:
+          min: 1
+          step: 1
 
       - name: title
         label: 标题
@@ -56,18 +94,13 @@ content:
       - name: description
         label: 简介
         type: text
-
-      - name: views
-        label: 浏览量
-        type: number
-        options:
-          min: 0
+        description: 用于列表卡片与搜索结果
 
       - name: createTime
         label: 发布时间
         type: date
         required: true
-        description: 格式 2025-01-01 10:00:00
+        description: 保存为 2025-01-01 10:00:00 形式
         options:
           time: true
           format: "yyyy-MM-dd HH:mm:ss"
@@ -76,7 +109,7 @@ content:
         label: 修改时间
         type: date
         required: true
-        description: 格式 2025-01-01 10:00:00
+        description: 保存为 2025-01-01 10:00:00 形式
         options:
           time: true
           format: "yyyy-MM-dd HH:mm:ss"
@@ -84,9 +117,13 @@ content:
       - name: cover
         label: 封面图
         type: image
-        description: 可粘贴外链，也可从 public/img 图库选择或上传新图
+        description: 从“文章配图”媒体库选择或上传，保存为 /img/articles/... 路径
         options:
-          multiple: true
+          media: articles
+          path: public/img/articles
+          multiple:
+            max: 4
+          unique: true
 
       - name: tags
         label: 标签
@@ -101,3 +138,10 @@ content:
       - name: body
         label: 正文
         type: rich-text
+        options:
+          format: markdown
+          media: articles
+          path: public/img/articles
+
+# 说明：views（浏览量）不再暴露为可编辑字段——真实浏览数由 Cloudflare Worker + D1 统计
+# （见 worker/）。旧文章 frontmatter 里的 views 键由 settings.content.merge 保留，不会被清掉。

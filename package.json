@@ -10,14 +10,23 @@
     "build": "tsx scripts/fetch-projects.ts && tsx scripts/build-content.ts && vite-ssg build && tsx scripts/postbuild.ts",
     "sync:projects": "tsx scripts/fetch-projects.ts",
     "deploy:cf": "pnpm build && npx wrangler pages deploy",
+    "deploy:firebase": "SITE_URL=https://yangziyue.web.app pnpm build && firebase deploy --only hosting:yangziyue",
     "preview": "vite preview",
     "check": "tsx scripts/build-content.ts && vue-tsc --noEmit -p tsconfig.json",
     "content": "tsx scripts/build-content.ts",
     "postbuild": "tsx scripts/postbuild.ts",
+    "comments:mock": "tsx scripts/comments-mock.ts",
+    "comments:dev": "wrangler dev --config worker/wrangler.toml",
+    "comments:deploy": "wrangler deploy --config worker/wrangler.toml",
+    "admin:deploy": "wrangler pages deploy \"../admin WebUI\" --project-name=zzzblog-admin --branch=main",
+    "comments:db:init": "wrangler d1 execute zzzblog-comments --remote --file worker/schema.sql --config worker/wrangler.toml",
+    "comments:db:init:local": "wrangler d1 execute zzzblog-comments --local --file worker/schema.sql --config worker/wrangler.toml",
+    "comments:test": "node --import tsx --test worker/test/*.test.ts",
     "lint": "eslint ."
   },
   "dependencies": {
     "@unhead/vue": "2.1.17",
+    "firebase": "^13.4.0",
     "katex": "^0.16.22",
     "vue": "3.5.46",
     "vue-router": "4.6.5"
@@ -62,13 +71,15 @@
     "vue-tsc": "3.3.14",
     "workbox-build": "7.4.1",
     "workbox-window": "7.4.1",
+    "wrangler": "^4.170.0",
     "zod": "4.6.7"
   },
   "packageManager": "pnpm@10.11.0+sha512.6540583f41cc5f628eb3d9773ecee802f4f9ef9923cc45b69890fb47991d4b092964694ec3a4f738a420c918a333062c8b925d312f42e4f0c263eb603551f977",
   "pnpm": {
     "onlyBuiltDependencies": [
       "esbuild",
-      "sharp"
+      "sharp",
+      "workerd"
     ]
   }
 }

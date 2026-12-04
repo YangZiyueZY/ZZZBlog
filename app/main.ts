@@ -66,6 +66,13 @@ export const createApp = ViteSSG(
           }
         })
       })
+
+      // Firebase（App + Analytics）：只在浏览器执行，动态引入，不进 SSG 预渲染产物
+      void import('./lib/firebase')
+        .then(({ initAnalytics }) => initAnalytics(router))
+        .catch(() => {
+          /* 统计初始化失败不影响页面 */
+        })
     }
   },
   { hydration: true },

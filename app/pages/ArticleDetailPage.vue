@@ -11,6 +11,10 @@ import { useArticleDetail } from '../composables/useArticleDetail'
 import { useArticleToc } from '../composables/useArticleToc'
 import { useArticleProgress } from '../composables/useArticleProgress'
 import { scrollToTop } from '../lib/scroll'
+import CommentSection from '../components/comments/CommentSection.vue'
+import ArticleCategoryCard from '../components/ArticleCategoryCard.vue'
+import { articleCategories } from '../lib/categories'
+import { getViewCount, trackArticleView } from '../lib/views'
 
 const route = useRoute()
 const id = Number(route.params.id)
@@ -19,7 +23,9 @@ const meta = computed(() => article.value?.meta)
 const headings = computed(() => (article.value?.headings ?? []).filter((item) => item.depth >= 2 && item.depth <= 3))
 const readingTime = computed(() => article.value?.readingTime ?? 1)
 const wordCount = computed(() => article.value?.wordCount ?? 0)
-const category = computed(() => meta.value?.categories[0] ?? '随笔')
+const currentCategories = computed(() => articleCategories(meta.value ?? { categories: [] }))
+const category = computed(() => currentCategories.value[0] ?? '随笔')
+const views = computed(() => getViewCount(id))
 const cover = computed(() => meta.value?.cover[0] ?? '')
 
 const html = ref(getCachedArticleHtml(id) ?? (prerenderedArticle.id === id ? prerenderedArticle.html : ''))
@@ -50,6 +56,7 @@ const share = async () => {
 }
 
 onMounted(async () => {
+  void trackArticleView(id)
   if (!html.value) {
     try {
       html.value = await loadArticleHtml(id)
@@ -109,13 +116,16 @@ onMounted(async () => {
               <span class="article-meta-sep" aria-hidden="true"></span>
               <span>{{ readingTime }} 分钟</span>
               <span>{{ wordCount }} 字</span>
-              <span>{{ meta.views }} 浏览</span>
+              <span v-if="views !== null">{{ views }} 浏览</span>
+              <span v-else>浏览统计中</span>
             </div>
           </div>
           <figure v-if="cover" class="article-hero-cover">
             <img :src="withBase(cover)" :alt="meta.title" loading="eager" decoding="async" />
           </figure>
         </header>
+
+        <ArticleCategoryCard :current="currentCategories" />
 
         <div class="article-body-layout">
           <article class="article-content">
@@ -167,6 +177,8 @@ onMounted(async () => {
           <span v-else class="article-pager-empty"></span>
           <RouterLink v-if="next" :to="`/article/${next.meta.id}/`" class="article-pager-link article-pager-link--next"><span>下一篇</span><strong>{{ next.meta.title }}</strong></RouterLink>
         </nav>
+
+        <CommentSection :article-id="id" :article-title="meta.title" />
       </div>
 
       <button v-if="headings.length" class="toc-fab" type="button" aria-label="打开文章目录" aria-expanded="false" aria-controls="article-toc">目录 <span>{{ Math.round(progress) }}%</span></button>

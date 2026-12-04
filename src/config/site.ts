@@ -13,8 +13,8 @@
 export const authorInfo = {
     name: 'KingDove',
     birth: '2005-04-29',
-    /** 头像已本地化（public/img/avatar.jpg，源：QQ 头像服务），避免外链加载失败；使用处需经 withBase() */
-    avatar: '/img/avatar-gugu.webp',
+    /** 头像已本地化（public/img/site/avatar-gugu.webp，源：QQ 头像服务），避免外链加载失败；使用处需经 withBase() */
+    avatar: '/img/site/avatar-gugu.webp',
     email: 'YangZiying@111.com',
     uid: '2781083883',
 } as const;
@@ -83,6 +83,12 @@ export const siteConfig = {
     /** 页脚版权年份 */
     copyrightYear: 2026,
     author: authorInfo,
+    /**
+     * 文章分类的展示顺序。
+     * 这里列出的分类即使暂时没有文章也会出现在分类卡里（计数为 0），
+     * 方便先把导航搭好，再慢慢补内容；不在列表里的分类按文章数自动排在后面。
+     */
+    articleCategories: ['随笔', '技术', 'AI', '资讯'] as string[],
 } as const;
 
 /** 归一化后的部署子路径（无尾斜杠；base 为 '/' 时为空串） */

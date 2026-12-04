@@ -33,6 +33,21 @@ export default [
         },
     },
     {
+        // 管理后台已迁到仓库根的 "admin WebUI/"；lint 在 Blog/ 下执行，
+        // 该 override 只在从仓库根以该配置 lint 后台脚本时生效（保留以免路径漂移）
+        files: ['admin WebUI/**/*.js', '../admin WebUI/**/*.js'],
+        languageOptions: {
+            globals: {
+                window: 'readonly',
+                document: 'readonly',
+                fetch: 'readonly',
+                sessionStorage: 'readonly',
+                URLSearchParams: 'readonly',
+                console: 'readonly',
+            },
+        },
+    },
+    {
         files: ['**/*.ts', '**/*.mjs', 'scripts/**'],
         languageOptions: {
             globals: {

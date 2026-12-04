@@ -21,14 +21,16 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+# 本仓库根就是主博客项目（本地父目录下的 Blog/），因此所有命令直接在仓库根执行。
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      # 不指定 version，pnpm 版本由 package.json 的 packageManager 字段决定
-      # （同时写两处会报 ERR_PNPM_BAD_PM_VERSION / Multiple versions of pnpm specified）
       - uses: pnpm/action-setup@v6
+        with:
+          version: 10.11.0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
