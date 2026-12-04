@@ -3,6 +3,7 @@ import DefaultLayout from '../layouts/DefaultLayout.vue'
 import { ref } from 'vue'
 import { authorInfo, siteConfig, withBase } from '../../src/config/site'
 import { aboutInfo } from '../../src/data/about'
+import { siteLinks } from '../../src/data/site-links'
 import { projects } from '../../src/data/projects'
 import profileImages from '../../.content/profile-images.json'
 import { useBackButton } from '../composables/useBackButton'
@@ -185,7 +186,7 @@ const cgImages = profileImages.cg as string[]
             <span class="profile-tools-en" aria-hidden="true">ABOUT</span>
             <h2>关于</h2>
           </div>
-          <p>建站技术栈与常用工具，按「技术栈 / 构建与部署」分组。</p>
+          <p>建站技术栈、构建与部署，以及站点入口（RSS / 源码 / 联系）。</p>
         </div>
         <div class="profile-tools-groups">
           <section v-for="column in toolsGroup.item" :key="column.title" class="profile-tool-group">
@@ -198,6 +199,27 @@ const cgImages = profileImages.cg as string[]
                   <p>{{ item.description }}</p>
                 </div>
               </article>
+            </div>
+          </section>
+
+          <!-- 站点入口：从「更多」页迁入，放在「构建与部署」之后，卡片样式与上方一致 -->
+          <section class="profile-tool-group">
+            <h3>站点入口</h3>
+            <div class="profile-tool-grid">
+              <a
+                v-for="link in siteLinks"
+                :key="link.title"
+                class="profile-tool-card"
+                :href="link.href"
+                :target="link.external ? '_blank' : undefined"
+                :rel="link.external ? 'noopener noreferrer' : undefined"
+              >
+                <img :src="withBase(link.icon)" :alt="link.title" loading="lazy" decoding="async" />
+                <div class="profile-tool-body">
+                  <h4>{{ link.title }}</h4>
+                  <p>{{ link.description }}</p>
+                </div>
+              </a>
             </div>
           </section>
         </div>

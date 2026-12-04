@@ -1,21 +1,29 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AppAuthor from './AppAuthor.vue'
 import SearchBox from './SearchBox.vue'
 import { navList } from '../constants/nav'
 import { stripBase } from '../../src/config/site'
 
 const route = useRoute()
+const router = useRouter()
 const isArticlePage = computed(() => stripBase(route.path).startsWith('/article'))
 const isActive = (href: string) => stripBase(route.path).startsWith(href)
 
-const menuButton = ref<HTMLButtonElement>()
+/** 折叠按钮的容器（用于判断点击是否落在菜单外）；按钮本身是 zenless-ui 的 ZButton */
+const menuButton = ref<HTMLElement>()
 const mobileMenu = ref<HTMLElement>()
 const menuOpen = ref(false)
 
 const setMenu = (open: boolean) => {
   menuOpen.value = open
+}
+
+/** ZButton 渲染成 <button>，导航走 router，同时收起菜单 */
+const navigate = (href: string) => {
+  setMenu(false)
+  void router.push(href)
 }
 
 const onDocumentClick = (event: MouseEvent) => {
@@ -48,46 +56,34 @@ onBeforeUnmount(() => {
         <RouterLink :to="nav.href" class="relative z-0 hover:text-[#808080]" :class="{ active: isActive(nav.href) }">{{ nav.title }}<div class="bg absolute top-1/2 left-1/2 w-[7rem] xl:w-[9.5rem] h-[2.5rem] rounded-[.5rem_1rem] -translate-x-1/2 -translate-y-1/2 skew-x-[var(--inclination-degree)] z-[-1]" /></RouterLink>
       </li>
     </ul>
-    <div class="mobile-menu-wrapper">
-      <button
-        ref="menuButton"
+    <div ref="menuButton" class="mobile-menu-wrapper">
+      <ZButton
         class="mobile-menu"
-        :class="{ 'is-open': menuOpen }"
-        type="button"
+        circle
+        size="large"
+        :type="menuOpen ? 'physical' : undefined"
         :aria-label="menuOpen ? '关闭导航菜单' : '打开导航菜单'"
         :aria-expanded="menuOpen"
         aria-controls="nav-mobile"
         @click="setMenu(!menuOpen)"
       >
-        <span class="mobile-menu-bar"></span>
-        <span class="mobile-menu-bar"></span>
-        <span class="mobile-menu-bar"></span>
-      </button>
+        <ZIcon :name="menuOpen ? 'close' : 'arrow-bottom'" class="mobile-menu-icon" aria-hidden="true" />
+      </ZButton>
     </div>
     <div id="nav-mobile" ref="mobileMenu" class="nav-mobile" :class="{ open: menuOpen }">
       <SearchBox v-if="!isArticlePage" variant="menu" />
       <ul class="nav-mobile-list">
-        <li v-for="nav in navList" :key="nav.href" class="nav-mobile-item">
-          <RouterLink :to="nav.href" class="nav-mobile-link" :class="{ active: isActive(nav.href) }" @click="setMenu(false)">
-            <span class="nav-mobile-icon" aria-hidden="true">
-              <svg v-if="nav.icon === 'article'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M6 3.5h8l4 4v13H6z"></path>
-                <path d="M14 3.5v4h4"></path>
-                <path d="M9 12h6M9 15.5h6"></path>
-              </svg>
-              <svg v-else-if="nav.icon === 'entertainment'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="8.5"></circle>
-                <path d="M10.4 8.6 16 12l-5.6 3.4z"></path>
-              </svg>
-              <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="4" y="4" width="6.5" height="6.5" rx="1.4"></rect>
-                <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.4"></rect>
-                <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.4"></rect>
-                <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.4"></rect>
-              </svg>
-            </span>
+        <li v-for="(nav, index) in navList" :key="nav.href" class="nav-mobile-item">
+          <ZButton
+            class="nav-mobile-link"
+            :type="isActive(nav.href) ? 'physical' : undefined"
+            :aria-current="isActive(nav.href) ? 'page' : undefined"
+            @click="navigate(nav.href)"
+          >
+            <span class="nav-mobile-index" aria-hidden="true">{{ String(index + 1).padStart(2, '0') }}</span>
             <span class="nav-mobile-text">{{ nav.title }}</span>
-          </RouterLink>
+            <ZIcon name="arrow-right" class="nav-mobile-arrow" aria-hidden="true" />
+          </ZButton>
         </li>
       </ul>
     </div>

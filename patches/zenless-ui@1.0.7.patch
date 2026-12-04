@@ -1,0 +1,13 @@
+diff --git a/dist/index.js b/dist/index.js
+index 8de8aacb12f46c9a1c2be0d0df01ddbf96ddd589..bf39733b56ae90540aad8a79772ae28ae599a304 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -214,7 +214,7 @@ const wt = {
+     return t;
+   }), requestAnimationFrame(it);
+ };
+-requestAnimationFrame(it);
++if (typeof window !== "undefined") requestAnimationFrame(it);
+ const ct = Symbol("scrollbarContextKey"), Mt = {
+   vertical: {
+     offset: "offsetHeight",

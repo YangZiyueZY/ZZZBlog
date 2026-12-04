@@ -73,12 +73,13 @@ Pages CMS → 文章（articles）→ 新建文章
   createTime   必填，yyyy-MM-dd HH:mm:ss（新建默认今天）
   modifiedTime 必填，同上
   cover        从 articles 媒体库选 / 传，最多 4 张，保存为 /img/articles/...
-  tags / categories   字符串数组
+  tags / categories   字符串数组（categories 决定文章页分类卡显示哪些分类）
   body         富文本（Markdown），即 frontmatter 下方的正文
 ```
 
 - 文件名由 `{fields.id}.md` 自动生成（如 `15.md`），新建时可手改；条目落在集合根目录，**不要在 `src/content/articles/` 下建子目录**（`subfolders: false` 会忽略子目录，`exclude: [README.md]` 忽略说明文件）；
-- `views`（浏览量）**不再暴露为可编辑字段**：真实数据由 Cloudflare Worker + D1 统计（`worker/`）。旧文章里的 `views` 键靠 `settings.content.merge: true` 原样保留；
+- `views`（浏览量）**不再暴露为可编辑字段**：真实数据由 Cloudflare Worker + D1 统计（独立子项目 `../ZZZBlogComments/`）。旧文章里的 `views` 键靠 `settings.content.merge: true` 原样保留；
+- `categories` 直接决定**文章页分类卡**：只显示这一篇填写的分类（顺序照写，计数为全站同分类文章数），列表页分类板的候选分类也由全部文章汇总——改分类只需在 CMS 里改 `categories`，不用动代码；
 - 保存 = 对 `main` 分支的一次 commit，提交信息默认走模板（`feat(content): 新增文章 {path}` 等），也可自定义；
 - 草稿只存在当前浏览器本地（Draft 徽标），不跨设备同步；两人同时改同一篇会走逐字段的冲突选择界面，不会静默覆盖。
 

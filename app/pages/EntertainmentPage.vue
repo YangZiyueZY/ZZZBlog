@@ -62,11 +62,21 @@ interface GameEntry {
   key: string
   title: string
   subtitle: string
+  /** 视觉框底部的英文代号 */
+  code: string
   description: string
   href: string
   repo: string
   icon: string
+  /** 原作（原作者 + GitHub 主页） */
+  author: string
+  authorUrl: string
   meta: Array<{ label: string; value: string }>
+}
+
+/** 外链统一在新标签页打开（ZButton 渲染为 <button>，不能直接带 href） */
+const openExternal = (url: string) => {
+  window.open(url, '_blank', 'noopener,noreferrer')
 }
 
 const games: GameEntry[] = [
@@ -74,10 +84,13 @@ const games: GameEntry[] = [
     key: 'hanoi',
     title: '齿轮汉诺塔',
     subtitle: '原神同人 · 桑多涅',
+    code: 'GEAR HANOI',
     description: '把所有齿轮按大小顺序挪到另一侧，小齿轮必须始终压在大的上面。以「桑多涅」为主题的齿轮汉诺塔，打开网页即可开始。',
     href: 'https://yangziyuezy.github.io/GenshinSandroneHanoi/',
     repo: 'https://github.com/YangZiyueZY/GenshinSandroneHanoi',
     icon: '/img/tools/genshin-sandrone-hanoi.webp',
+    author: 'YangZiyueZY',
+    authorUrl: 'https://github.com/YangZiyueZY',
     meta: [
       { label: '类型', value: '齿轮解谜' },
       { label: '平台', value: '浏览器' },
@@ -88,10 +101,13 @@ const games: GameEntry[] = [
     key: 'ball-arena',
     title: '绝区零圆球碰碰擂台',
     subtitle: '绝区零同人 · 1–4 人对战',
+    code: 'BALL ARENA',
     description: '绝区零同人圆球碰碰擂台：选好玩家数量与对战地图，1–4 人同场开碰，浏览器打开即玩。',
     href: 'https://yangziyuezy.github.io/Ball-Bumping-Arena-zzz/',
-    repo: 'https://github.com/YangZiyueZY/Ball-Bumping-Arena-zzz',
+    repo: 'https://github.com/shakenetwork/Ball-Bumping-Arena-zzz',
     icon: '/img/tools/ball-bumping-arena.webp',
+    author: 'shakenetwork（刹客网络）',
+    authorUrl: 'https://github.com/shakenetwork',
     meta: [
       { label: '类型', value: '圆球对战' },
       { label: '平台', value: '浏览器' },
@@ -116,47 +132,65 @@ const games: GameEntry[] = [
       <section
         v-show="activeTab === 'games'"
         id="ent-panel-games"
-        class="game-list"
+        class="gf-list"
         role="tabpanel"
         aria-labelledby="ent-tab-games"
       >
-        <article v-for="(item, index) in games" :key="item.key" class="game-feature">
-          <div class="game-main">
-            <div class="game-topline">
-              <span class="game-kicker">
-                <span class="game-kicker-mark" aria-hidden="true">//</span>FEATURED GAME {{ String(index + 1).padStart(2, '0') }}
+        <article v-for="(item, index) in games" :key="item.key" class="gf-card">
+          <ZPattern type="squares" class="gf-pattern" aria-hidden="true" />
+
+          <div class="gf-main">
+            <div class="gf-topline">
+              <span class="gf-kicker">
+                <span class="gf-kicker-mark" aria-hidden="true">//</span>FEATURED GAME {{ String(index + 1).padStart(2, '0') }}
               </span>
-              <span class="game-status"><span class="game-status-dot" aria-hidden="true"></span>可在线游玩</span>
+              <ZTag size="small" class="gf-status">
+                <span class="gf-status-text">可在线游玩</span>
+              </ZTag>
             </div>
 
-            <h2 class="game-title">{{ item.title }}</h2>
-            <p class="game-sub">{{ item.subtitle }}</p>
-            <p class="game-desc">{{ item.description }}</p>
+            <h2 class="gf-title">{{ item.title }}</h2>
+            <p class="gf-sub">{{ item.subtitle }}</p>
+            <p class="gf-desc">{{ item.description }}</p>
 
-            <dl class="game-meta">
-              <div v-for="meta in item.meta" :key="meta.label">
-                <dt>{{ meta.label }}</dt>
-                <dd>{{ meta.value }}</dd>
-              </div>
-            </dl>
+            <ul class="gf-meta" aria-label="游戏信息">
+              <li v-for="meta in item.meta" :key="meta.label">
+                <ZTag size="small" class="gf-tag">
+                  <span class="gf-tag-key">{{ meta.label }}</span>
+                  <span class="gf-tag-value">{{ meta.value }}</span>
+                </ZTag>
+              </li>
+              <li>
+                <ZTag size="small" class="gf-tag gf-tag--author">
+                  <span class="gf-tag-key">原作</span>
+                  <ZLink
+                    :href="item.authorUrl"
+                    type="physical"
+                    class="gf-author"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >{{ item.author }}</ZLink>
+                </ZTag>
+              </li>
+            </ul>
 
-            <div class="game-actions">
-              <a class="game-play" :href="item.href" target="_blank" rel="noopener noreferrer">
+            <div class="gf-actions">
+              <ZButton type="physical" size="large" class="gf-play" @click="openExternal(item.href)">
                 开始游戏
-                <span class="game-play-arrow" aria-hidden="true">↗</span>
-              </a>
-              <a v-if="item.repo" class="game-repo" :href="item.repo" target="_blank" rel="noopener noreferrer">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="m9 8-4 4 4 4"></path>
-                  <path d="m15 8 4 4-4 4"></path>
-                </svg>
+                <ZIcon name="arrow-right" class="gf-action-icon" />
+              </ZButton>
+              <ZLink :href="item.repo" class="gf-repo" target="_blank" rel="noopener noreferrer">
+                <ZIcon name="arrow-right" class="gf-action-icon" />
                 查看源码
-              </a>
+              </ZLink>
             </div>
           </div>
 
-          <figure class="game-visual">
+          <figure class="gf-visual">
+            <ZPattern type="stripes" class="gf-visual-pattern" aria-hidden="true" />
+            <span class="gf-index" aria-hidden="true">{{ String(index + 1).padStart(2, '0') }}</span>
             <img :src="withBase(item.icon)" :alt="`${item.title} 图标`" loading="lazy" decoding="async" />
+            <figcaption class="gf-visual-tag">{{ item.code }}</figcaption>
           </figure>
         </article>
       </section>

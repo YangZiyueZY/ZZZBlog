@@ -1,14 +1,17 @@
 /* =========================================================
    移动端 Header：折叠按钮 + 导航菜单
+   按钮全部由 zenless-ui 的 ZButton / ZIcon 渲染：
+   - 折叠按钮：圆形 ZButton，收起用 arrow-bottom，展开变黄并换成 close
+   - 导航项：整行 ZButton，当前页 type="physical"（站点酸性黄）
    ========================================================= */
 
 .mobile-menu-wrapper {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 3.75rem;
+  width: 3.5rem;
   height: 100%;
-  padding: 0.5rem;
+  padding: 0.4rem;
 }
 
 /* 桌面端保留原版右上角导航，不显示移动端折叠按钮 */
@@ -18,167 +21,147 @@
   }
 }
 
-.mobile-menu {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  width: 2.35rem;
-  height: 2.35rem;
+.mobile-menu.z-button {
+  width: 2.45rem;
+  height: 2.45rem;
   padding: 0;
-  background: rgba(10, 10, 10, 0.55);
-  border: 1px solid #2c2c2c;
-  border-radius: 0.7rem;
-  cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  box-sizing: border-box;
+  font-size: 1.05rem;
+  box-shadow: none;
+  transition: filter 0.18s ease;
 }
 
-.mobile-menu-bar {
-  display: block;
-  width: 1rem;
-  height: 1.5px;
-  background: #b9b5ae;
-  border-radius: 2px;
-  transition: transform 0.2s ease, opacity 0.2s ease, background 0.2s ease;
+.mobile-menu.z-button:hover {
+  filter: brightness(1.12);
 }
 
-/* 覆盖旧版三条线：不再使用绝对定位/渐变伪元素/首尾偏移 */
-.mobile-menu span.mobile-menu-bar::before {
-  content: none;
-  display: none;
+.mobile-menu-icon {
+  font-size: 1.35rem;
+  line-height: 1;
 }
 
-.mobile-menu .mobile-menu-bar:first-child,
-.mobile-menu .mobile-menu-bar:last-child {
-  transform: none;
-}
-
-.mobile-menu:hover {
-  background: rgba(241, 216, 1, 0.06);
-  border-color: #f1d801;
-}
-
-.mobile-menu:hover .mobile-menu-bar {
-  background: #f1d801;
-}
-
-.mobile-menu.is-open .mobile-menu-bar {
-  background: #d8d5cf;
-}
-
-.mobile-menu.is-open .mobile-menu-bar:nth-child(1) {
-  transform: translateY(5.5px) rotate(45deg);
-}
-
-.mobile-menu.is-open .mobile-menu-bar:nth-child(2) {
-  opacity: 0;
-}
-
-.mobile-menu.is-open .mobile-menu-bar:nth-child(3) {
-  transform: translateY(-5.5px) rotate(-45deg);
-}
-
+/* 菜单面板：贴住 header 下沿，左右留边 */
 .nav-mobile {
   position: absolute;
   top: var(--height-header);
   right: 0.75rem;
   left: 0.75rem;
+  z-index: 10;
   width: auto;
   min-width: 0;
-  padding: 0.6rem;
+  padding: 0.55rem;
   background: #0b0b0b;
   border: 1px solid #333;
   border-top: 0;
   border-radius: 0 0 1rem 1rem;
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-8%);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
 }
 
 .nav-mobile.open {
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
 }
 
-
+@media (min-width: 768px) {
+  .nav-mobile {
+    display: none;
+  }
+}
 
 .nav-mobile .search-box-menu {
-  margin: 0 0 0.6rem;
+  margin: 0 0 0.55rem;
 }
 
 .nav-mobile .nav-mobile-list {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.4rem;
   margin: 0;
   padding: 0;
+  list-style: none;
 }
 
-.nav-mobile .nav-mobile-list li.nav-mobile-item {
+.nav-mobile .nav-mobile-item {
   display: block;
   width: 100%;
-  height: 2.8rem;
+  height: auto;
   margin: 0;
   padding: 0;
-  overflow: hidden;
-  background: #121212;
-  background-image: none;
-  border: 1px solid #2c2c2c;
-  border-radius: 0.7rem;
+  overflow: visible;
+  background: none;
+  border: 0;
   box-shadow: none;
 }
 
-.nav-mobile .nav-mobile-list li.nav-mobile-item::before {
+.nav-mobile .nav-mobile-item::before {
   display: none;
 }
 
-.nav-mobile .nav-mobile-list li.nav-mobile-item:first-child {
-  margin-bottom: 0;
-}
-
-.nav-mobile .nav-mobile-list .nav-mobile-link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.55rem;
+/* 导航行：ZButton 自带黑底棋盘格 / 主题黄（physical） */
+.nav-mobile .nav-mobile-link.z-button {
   width: 100%;
-  height: 100%;
-  padding: 0 0.75rem;
-  color: #cfcac2;
+  height: 2.9rem;
+  padding: 0 0.9rem;
+  box-sizing: border-box;
+  font-family: inherit;
   font-size: 0.92rem;
   font-style: italic;
   font-weight: bold;
-  text-decoration: none;
-  border: 1px solid transparent;
-  border-radius: 0.65rem;
-  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+  letter-spacing: 0.02em;
+  border-radius: 0.7rem;
 }
 
-.nav-mobile .nav-mobile-list .nav-mobile-link:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.04);
+.nav-mobile .nav-mobile-link.z-button:not(.z-button--physical) {
+  color: #cfcac2;
 }
 
-.nav-mobile .nav-mobile-list .nav-mobile-link.active {
+.nav-mobile .nav-mobile-link.z-button:not(.z-button--physical):hover {
   color: #f1d801;
-  background: rgba(241, 216, 1, 0.08);
-  border-color: rgba(241, 216, 1, 0.35);
 }
 
-.nav-mobile-icon {
+/* ZButton 内部是 .z-button__content，撑满后做三栏：序号 / 标题 / 箭头 */
+.nav-mobile .nav-mobile-link .z-button__content {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 1.2rem;
-  height: 1.2rem;
-  flex-shrink: 0;
-  line-height: 0;
+  width: 100%;
 }
 
-.nav-mobile-icon svg {
-  display: block;
-  width: 1.05rem;
-  height: 1.05rem;
+.nav-mobile-index {
+  margin-right: 0.7rem;
+  color: #5f5f5f;
+  font-size: 0.64rem;
+  font-style: normal;
+  letter-spacing: 0.14em;
 }
 
 .nav-mobile-text {
-  line-height: 1;
+  flex: 1;
+  text-align: left;
+}
+
+.nav-mobile-arrow {
+  font-size: 0.95rem;
+  color: #6f6b66;
+}
+
+.nav-mobile-link.z-button--physical .nav-mobile-index {
+  color: rgba(8, 8, 8, 0.55);
+}
+
+.nav-mobile-link.z-button--physical .nav-mobile-arrow {
+  color: #080808;
+}
+
+@media (max-width: 360px) {
+  .nav-mobile {
+    right: 0.5rem;
+    left: 0.5rem;
+  }
 }

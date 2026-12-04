@@ -5,7 +5,7 @@
 
 文章详情页底部的评论区，思路参考 [anghunk/cwd](https://github.com/anghunk/cwd)：
 **Cloudflare Workers 承载接口、D1 存储数据、前端只负责展示**，不依赖第三方评论服务。
-接口契约见 [comments-api.md](./comments-api.md)，后端说明见 [../worker/README.md](../worker/README.md)。
+接口契约见 [comments-api.md](./comments-api.md)。后端是独立子项目 **`../ZZZBlogComments`**（不在 Blog 仓库内），见 [../ZZZBlogComments/README.md](../ZZZBlogComments/README.md)。
 
 ## 结构
 
@@ -19,9 +19,9 @@ app/components/comments/
 app/composables/useComments.ts         加载 / 分页 / 排序 / 提交 / 点赞 / 身份记忆
 app/lib/comments.ts                    API 客户端、运行时配置、时间与头像工具
 app/lib/views.ts                       文章浏览数：批量读取、访问上报、前端缓存
-../admin WebUI/                        独立管理后台（仓库根，Cloudflare Pages + 原生 JS）
+../admin WebUI/                        独立管理后台（仓库外，Cloudflare Pages + 原生 JS）
 src/styles/comments.less               主题样式（深色卡片 + 酸性黄 / 信号绿）
-worker/                                Cloudflare Worker + D1（零运行时依赖）
+../ZZZBlogComments/                    评论 / 浏览统计 Worker + D1（独立子项目，不在本仓库）
 public/comments-config.json            运行时 API 地址（改完重新部署静态站即可，无需重新构建）
 ```
 
@@ -54,10 +54,11 @@ pnpm dev             # http://localhost:4321/article/<id>/
 
 mock 不参与构建、不部署；数据只存在内存，重启即重置。
 
-想连真 Worker 时：
+想连真 Worker 时（Worker 项目在 `../ZZZBlogComments`）：
 
 ```bash
-pnpm comments:dev    # wrangler dev --config worker/wrangler.toml（需要 workerd 可运行）
+cd ../ZZZBlogComments
+pnpm dev             # wrangler dev --local（需要 workerd 可运行）
 ```
 
 ## 部署后端
@@ -65,29 +66,32 @@ pnpm comments:dev    # wrangler dev --config worker/wrangler.toml（需要 worke
 前置：Cloudflare 账号、一个可用的 API Token（推荐权限：Workers Scripts:Edit、D1:Edit）。
 也可以 `npx wrangler login` 走浏览器登录。
 
+**以下命令都在 `../ZZZBlogComments` 目录执行**（Worker 是独立子项目，不在 Blog 仓库）。
+
 ```bash
+cd ../ZZZBlogComments
 export CLOUDFLARE_API_TOKEN=...
 export CLOUDFLARE_ACCOUNT_ID=...
 
-# 1. 创建 D1
+# 1. 创建 D1（已有可跳过）
 npx wrangler d1 create zzzblog-comments
-# 输出里的 database_id 填进 worker/wrangler.toml
+# 输出里的 database_id 填进 wrangler.toml
 
 # 2. 建表（可重复执行）
-pnpm comments:db:init
+pnpm db:init
 
 # 3. 管理令牌与盐（交互式输入）
-npx wrangler secret put ADMIN_TOKEN --config worker/wrangler.toml
-npx wrangler secret put IP_SALT --config worker/wrangler.toml
+npx wrangler secret put ADMIN_TOKEN
+npx wrangler secret put IP_SALT
 
 # 4. 部署
-pnpm comments:deploy
+pnpm deploy
 ```
 
 部署后：
 
 1. 把 Worker 域名写进 `public/comments-config.json` 的 `apiBaseUrl`；
-2. 把线上站点来源（含协议与端口）加进 `worker/wrangler.toml` 的 `ALLOWED_ORIGINS`，重新 `pnpm comments:deploy`；
+2. 把线上站点来源（含协议与端口）加进 `../ZZZBlogComments/wrangler.toml` 的 `ALLOWED_ORIGINS`，重新 `pnpm deploy`；
 3. 重新构建并发布静态站（`pnpm build` + 对应平台部署），让新的 `comments-config.json` 生效。
 
 ## 浏览统计
@@ -110,10 +114,10 @@ pnpm comments:deploy
 - 单条操作：通过、转待审、标垃圾、置顶、以站长身份回复、删除（连同全部回复）
 - 令牌只保存在当前标签页的 `sessionStorage`，关闭页面即失效；页面 `noindex` 且未加入 sitemap
 
-本机令牌副本在 `worker/.dev.vars`（已 gitignore）：
+本机令牌副本在 `../ZZZBlogComments/.dev.vars`（已 gitignore）：
 
 ```bash
-grep ADMIN_TOKEN worker/.dev.vars
+grep ADMIN_TOKEN ../ZZZBlogComments/.dev.vars
 ```
 
 ## 人机验证（Cloudflare Turnstile）
@@ -121,7 +125,7 @@ grep ADMIN_TOKEN worker/.dev.vars
 发评论前会显示与主题一致的自定义验证条，点击后才展开 Turnstile 官方组件；服务端校验通过才入库：
 
 - Widget：`zzzblog-comments`，模式 managed，域名已覆盖所有博客镜像
-- 公开 sitekey 写在 [worker/wrangler.toml](../worker/wrangler.toml) 的 `TURNSTILE_SITE_KEY`
+- 公开 sitekey 写在 [../ZZZBlogComments/wrangler.toml](../ZZZBlogComments/wrangler.toml) 的 `TURNSTILE_SITE_KEY`
 - secret 用 `wrangler secret put TURNSTILE_SECRET_KEY` 保存，不要写进仓库
 - 新增站点域名时，除了 `ALLOWED_ORIGINS`，还要把域名加进 Turnstile widget 的 domains，否则组件会报域名不匹配
 - 本地开发默认连 mock，不校验 Turnstile；若要本地连线上 Worker，可把 `localhost` 加进 widget domains
@@ -176,7 +180,7 @@ curl -s -X POST "$API/api/admin/comments/12/reply" \
 | --- | --- |
 | 评论区显示「服务尚未接入」 | 解析到的 API 地址为空（一般只会出现在自定义配置错误时） |
 | 控制台 403 `origin_denied` | 当前站点来源不在 `ALLOWED_ORIGINS` |
-| 500 `internal_error` | D1 表未创建：执行 `pnpm comments:db:init` |
+| 500 `internal_error` | D1 表未创建：执行 `cd ../ZZZBlogComments && pnpm db:init` |
 | 429 `rate_limited` | 触发频率限制，等 `retryAfter` 秒 |
 | 403 `turnstile_failed` | 人机验证未通过 / token 过期：刷新页面重试 |
 | 组件提示域名不匹配 | Turnstile widget 的 domains 未包含当前站点域名 |

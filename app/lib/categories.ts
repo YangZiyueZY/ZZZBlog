@@ -1,6 +1,8 @@
 /**
  * 文章分类：从 frontmatter 的 categories 汇总，缺省归入「随笔」。
- * 分类卡片、分类筛选和文章详情页共用这一份数据。
+ * 分类名全部来自文章内容（Pages CMS 的 categories 字段），代码里不再维护分类清单。
+ * - 列表页分类板：全站汇总（siteCategories）
+ * - 文章页分类卡：只取这一篇的分类（articleCategoryItems）
  */
 import { articleIndex, type ArticleIndexItem, type ArticleMeta } from './content'
 import { siteConfig } from '../../src/config/site'
@@ -50,6 +52,38 @@ export function collectCategories(articles: readonly ArticleIndexItem[]): Catego
     if (bi !== undefined) return 1
     return b.count - a.count || a.name.localeCompare(b.name, 'zh-CN')
   })
+}
+
+/**
+ * 单篇文章的分类卡数据：只保留这篇 frontmatter 里填写的分类（顺序照抄文章里的写法），
+ * 计数是该分类在全站的文章数。分类由 Pages CMS 编辑，新增/改名后重新构建即生效。
+ */
+export function articleCategoryItems(
+  names: readonly string[],
+  articles: readonly ArticleIndexItem[] = articleIndex,
+): CategoryItem[] {
+  const stats = new Map<string, CategoryItem>()
+  for (const article of articles) {
+    for (const name of articleCategories(article.meta)) {
+      const existing = stats.get(name)
+      if (existing) {
+        existing.count += 1
+        existing.articleIds.push(article.meta.id)
+      } else {
+        stats.set(name, { name, count: 1, articleIds: [article.meta.id] })
+      }
+    }
+  }
+
+  const seen = new Set<string>()
+  const items: CategoryItem[] = []
+  for (const raw of names) {
+    const name = String(raw).trim()
+    if (!name || seen.has(name)) continue
+    seen.add(name)
+    items.push(stats.get(name) ?? { name, count: 0, articleIds: [] })
+  }
+  return items
 }
 
 export const siteCategories: CategoryItem[] = collectCategories(articleIndex)

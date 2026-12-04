@@ -125,7 +125,7 @@ onMounted(async () => {
           </figure>
         </header>
 
-        <ArticleCategoryCard :current="currentCategories" />
+        <ArticleCategoryCard :categories="currentCategories" />
 
         <div class="article-body-layout">
           <article class="article-content">

@@ -42,124 +42,21 @@
   gap: 0.5rem;
 }
 
-/* 图床切换：对齐 interk.net 的分类下拉（点阵胶囊触发器 + 深灰大圆角面板） */
+/* 图床切换：改用 zenless-ui 的 ZDropdown（触发器 = ZButton hollow + arrow-bottom）。
+   面板、下拉项与动效都交给组件库，这里只补窄屏收纳、当前项高亮与投影 */
 .news-cdn {
-  position: relative;
-  display: inline-flex;
-}
-
-.news-cdn-track {
-  display: inline-flex;
-  align-items: center;
-  height: 2.25rem;
-  box-sizing: border-box;
-  background-color: #050505;
-  background-image:
-      radial-gradient(#1a1a1a 1.2px, transparent 1.2px),
-      radial-gradient(#1a1a1a 1.2px, transparent 1.2px);
-  background-size: 5px 5px;
-  background-position: 0 0, 2.5px 2.5px;
-  border: 3px solid #313131;
-  border-radius: 9999px;
-  transition: border-color 0.18s ease;
-
-  &:hover {
-    border-color: #4a4a4a;
-  }
-}
-
-.news-cdn-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  height: 1.75rem;
-  padding: 0 0.75rem 0 1.1rem;
-  color: #fff;
-  font-family: inherit;
-  font-size: 0.82rem;
-  font-weight: 700;
-  background: none;
-  border: 0;
-  border-radius: 9999px;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid #f1d801;
-    outline-offset: 2px;
-  }
-}
-
-.news-cdn-chevron {
-  width: 1.05rem;
-  height: 1.05rem;
-  transition: transform 0.18s ease;
-
-  &.is-open {
-    transform: rotate(180deg);
-  }
-}
-
-.news-cdn-menu {
-  /* 由 JS 计算 left/top/width：右缘对齐按钮，并夹在视口内 */
-  position: fixed;
-  z-index: 90;
-  margin: 0;
-  padding: 4px;
-  max-width: calc(100vw - 1.5rem);
-  max-height: 60vh;
-  overflow-y: auto;
-  list-style: none;
-  background: #323232;
-  border-radius: 1.4rem;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), 0 12px 28px rgba(0, 0, 0, 0.55);
-  animation: news-cdn-in 0.14s ease;
-
-  li {
-    margin: 0;
-    padding: 0;
-  }
-}
-
-@keyframes news-cdn-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
+  .z-dropdown__content {
+    max-width: calc(100vw - 1.5rem);
+    max-height: 60vh;
+    overflow-y: auto;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), 0 12px 28px rgba(0, 0, 0, 0.55);
   }
 
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.news-cdn-option {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  height: 2.1rem;
-  padding: 0 0.85rem;
-  color: #fff;
-  font-family: inherit;
-  font-size: 0.82rem;
-  font-weight: 700;
-  text-align: left;
-  white-space: nowrap;
-  background: none;
-  border: 0;
-  border-radius: 1.1rem;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.08);
+  .z-dropdown-item {
+    white-space: nowrap;
   }
 
-  &:focus-visible {
-    outline: 2px solid #f1d801;
-    outline-offset: -2px;
-  }
-
-  &.is-active {
+  .z-dropdown-item.is-active {
     color: #000;
     background: #f1d801;
   }
@@ -887,6 +784,12 @@
     background: rgba(255, 255, 255, 0.03);
     border-color: #333;
   }
+
+  &.is-pending {
+    color: #b9a45a;
+    background: rgba(241, 216, 1, 0.06);
+    border-color: rgba(241, 216, 1, 0.2);
+  }
 }
 
 .game-event-body {
@@ -903,7 +806,12 @@
   font-weight: bold;
   line-height: 1.45;
   white-space: nowrap;
+  text-decoration: none;
   text-overflow: ellipsis;
+}
+
+a.game-event-title:hover {
+  color: #f1d801;
 }
 
 .game-event-note {

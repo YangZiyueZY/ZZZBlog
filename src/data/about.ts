@@ -10,27 +10,32 @@ export const aboutInfo: AboutGroup[] = [
                     {
                         title: 'Vue 3',
                         url: '/img/icons/vuejs-dark.svg',
-                        description: '本博客的 UI 框架，配合 Vue Router 管理页面与交互；vite-ssg 在构建期把每个路由预渲染成静态 HTML，保留 SEO 与首屏体验。'
+                        description: '本博客的 UI 框架；Vue Router 负责页面路由与导航，vite-ssg 在构建期把每个路由预渲染成静态 HTML，兼顾 SEO 与首屏。'
                     },
                     {
                         title: 'TypeScript',
                         url: '/img/icons/typescript.svg',
-                        description: '全站组件、脚本与配置均使用 TypeScript 编写，配合 vue-tsc 完成静态类型检查，减少运行时错误。'
+                        description: '组件、页面、组合式函数与构建脚本全量使用 TypeScript，配合 vue-tsc 做静态类型检查。'
                     },
                     {
                         title: 'Tailwind CSS',
                         url: '/img/icons/tailwindcss-dark.svg',
-                        description: '原子化 CSS 框架，通过工具类完成布局、间距与响应式适配，与 Less 共同负责全站样式。'
+                        description: '原子化 CSS：布局、间距与响应式断点主要靠工具类完成，与 Less 分工协作。'
                     },
                     {
                         title: 'Less',
                         url: '/img/icons/less-dark.svg',
-                        description: 'CSS 预处理器，用于编写组件级样式、选择器层级与主题变量，配合 Tailwind 处理更复杂的样式逻辑。'
+                        description: 'CSS 预处理器：组件级样式、主题变量、嵌套与混合宏，负责站点的主视觉。'
                     },
                     {
                         title: 'Markdown',
                         url: '/img/icons/markdown-dark.svg',
-                        description: '文章内容全部以 Markdown 编写，构建期经 zod 校验与 unified 管线渲染，并通过 remark-math 与 KaTeX 渲染数学公式。'
+                        description: '文章以 Markdown 编写，构建期由 unified + remark / rehype 渲染，Shiki 做代码高亮、KaTeX 渲染数学公式。'
+                    },
+                    {
+                        title: 'Zenless UI',
+                        url: '/img/icons/zenless-ui.png',
+                        description: '仿《绝区零》风格的 Vue 3 组件库：按钮、标签、下拉、抽屉等全局注册；升级版本要同步 SSG 补丁（见 docs/zenless-ui.md）。'
                     },
                 ]
             },
@@ -40,22 +45,27 @@ export const aboutInfo: AboutGroup[] = [
                     {
                         title: 'Git',
                         url: '/img/icons/git.svg',
-                        description: '代码版本管理工具，支持分支管理、代码合并与远程协作。'
+                        description: '代码版本管理：分支、合并与远端协作，仓库托管在 GitHub。'
                     },
                     {
                         title: 'Vite',
                         url: '/img/icons/vite-dark.svg',
-                        description: 'Vue 应用的构建工具，开发期提供 HMR 与依赖预构建；构建期由 vite-ssg 预渲染页面，并通过 vite-plugin-pwa 提供离线缓存。'
-                    },
-                    {
-                        title: 'pnpm',
-                        url: '/img/icons/pnpm-dark.svg',
-                        description: '本项目的包管理器，负责依赖安装与脚本管理（dev / build / preview 等）。'
+                        description: '开发期提供依赖预构建与 HMR；构建期由 vite-ssg 预渲染页面，vite-plugin-pwa 生成 Service Worker 与离线缓存。'
                     },
                     {
                         title: 'GitHub Actions',
                         url: '/img/icons/githubactions-dark.svg',
-                        description: 'CI/CD 自动化部署：push 到主分支后自动执行构建，并将产物发布到 GitHub Pages。'
+                        description: 'CI/CD：推送主分支后自动构建并发布到 GitHub Pages（deploy.yml），PageCMS 也能通过 workflow_dispatch 触发。'
+                    },
+                    {
+                        title: 'Cloudflare',
+                        url: '/img/icons/cloudflare.svg',
+                        description: '主站托管在 Cloudflare Pages；评论与浏览统计由 Workers + D1 提供，并绑定独立自定义域名。'
+                    },
+                    {
+                        title: 'Vercel',
+                        url: '/img/icons/vercel.svg',
+                        description: '备用静态托管：vercel.json 指定构建命令与 dist 产物，导入仓库即可直接部署。'
                     },
                 ]
             }

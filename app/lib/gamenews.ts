@@ -1,6 +1,7 @@
 import type {
   BannerInfo,
   BirthdayInfo,
+  CurioInfo,
   EventInfo,
   GameCard,
   GameNews,
@@ -27,7 +28,9 @@ export type * from '../../src/types/gamenews'
  * - 拉取失败时回退旧缓存并标记 stale（缓存已过期也照用，总比空白页强）；
  * - 只在客户端执行，SSR 不触发网络。
  */
-const CACHE_KEY = 'zzzblog:gamenews:v5'
+// v6：卡片新增 pact_banners / seasonal_curios（协定卡池、当季奇物），
+// 旧缓存里没有这两个字段，换键强制重拉，避免命中旧结构导致整块内容缺失
+const CACHE_KEY = 'zzzblog:gamenews:v6'
 /** 资讯缓存有效期：18 小时 */
 const CACHE_TTL = 18 * 60 * 60 * 1000
 /** cookie 只存「过期时刻」，数据在 localStorage（单条 cookie 上限约 4KB，装不下） */
@@ -83,27 +86,63 @@ async function fetchJson(url: string, timeout = REQUEST_TIMEOUT, signal?: AbortS
 
 /* ===== games.json ===== */
 
-function parseBanners(raw: unknown): BannerInfo[] {
+function parseBanners(raw: unknown, limit = 4): BannerInfo[] {
   if (!Array.isArray(raw)) return []
   const banners: BannerInfo[] = []
   for (const entry of raw) {
     if (!isRecord(entry)) continue
     const status = asString(entry.status)
     if (status && status !== '进行中') continue
+    // 武器池不展示：API 契约里由 UI 自行过滤 pool_type === 'weapon'
+    if (asString(entry.pool_type) === 'weapon') continue
     const characters = Array.isArray(entry.characters)
       ? entry.characters.filter((value): value is string => typeof value === 'string' && value.length > 0)
       : []
     banners.push({
-      poolName: asString(entry.pool_name, '卡池'),
+      // 协定卡池（异环）只有 label（期次），pool_name 可能缺失
+      poolName: asString(entry.pool_name) || asString(entry.label, '卡池'),
       typeLabel: asString(entry.pool_type_label),
       characters,
       daysRemaining: asNumber(entry.days_remaining),
       startAt: asString(entry.start_at),
       endAt: asString(entry.end_at),
     })
-    if (banners.length >= 4) break
+    if (banners.length >= limit) break
   }
   return banners
+}
+
+/**
+ * 当季奇物（外观池）：星布谷地「星海唤舟 / 奇兑」抽兑的是外观而不是角色。
+ * 结构对齐 up_banners，但没有 characters，靠 items + kind_label / channel_label 展示；
+ * 没有登记奇物信源的游戏该字段恒为 []，卡片整块隐藏。
+ */
+function parseCurios(raw: unknown, limit = 6): CurioInfo[] {
+  if (!Array.isArray(raw)) return []
+  const curios: CurioInfo[] = []
+  for (const entry of raw) {
+    if (!isRecord(entry)) continue
+    const status = asString(entry.status)
+    if (status && status !== '进行中') continue
+    const poolName = asString(entry.pool_name)
+    if (!poolName) continue
+    const items = Array.isArray(entry.items)
+      ? entry.items.filter((value): value is string => typeof value === 'string' && value.length > 0)
+      : []
+    curios.push({
+      id: asString(entry.id) || `curio:${poolName}`,
+      poolName,
+      kind: asString(entry.kind),
+      kindLabel: asString(entry.kind_label),
+      channelLabel: asString(entry.channel_label),
+      items,
+      daysRemaining: asNumber(entry.days_remaining),
+      startAt: asString(entry.start_at),
+      endAt: asString(entry.end_at),
+    })
+    if (curios.length >= limit) break
+  }
+  return curios
 }
 
 function parseEvents(raw: unknown): EventInfo[] {
@@ -212,6 +251,8 @@ function normalizeGames(raw: unknown, assetBase: string): Map<string, GameBase> 
       previewAt: asString(entry.preview_start_at),
       previewReplayUrl: asString(entry.preview_replay_url),
       banners: parseBanners(entry.up_banners),
+      pactBanners: parseBanners(entry.pact_banners),
+      curios: parseCurios(entry.seasonal_curios),
       currentUpCharacters: Array.isArray(entry.current_up_characters)
         ? entry.current_up_characters.filter((value): value is string => typeof value === 'string' && value.length > 0)
         : [],
@@ -402,6 +443,17 @@ export function readNewsCache({ ignoreExpiry = false } = {}): NewsCacheState | n
     const parsed = JSON.parse(raw) as NewsCacheState
     const data = parsed?.data
     if (!Array.isArray(data?.vendors) || !data.vendors.length) return null
+    // 字段级校验：旧缓存里的卡片可能缺少后续新增的卡池字段（如 pactBanners / curios），
+    // 命中后会直接把卡片渲染成空白甚至抛错，这里宁可当作没缓存、重新拉一份
+    const complete = data.vendors.every(
+      (vendor) =>
+        Array.isArray(vendor.games) &&
+        vendor.games.every(
+          (game) =>
+            Array.isArray(game.banners) && Array.isArray(game.pactBanners) && Array.isArray(game.curios),
+        ),
+    )
+    if (!complete) return null
     return {
       savedAt: Number(parsed.savedAt) || 0,
       hydrated: Array.isArray(parsed.hydrated)

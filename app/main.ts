@@ -1,5 +1,8 @@
+// Zenless UI 的样式先引入，站点自有样式在后，保证同权重时站点样式覆盖组件库
+import 'zenless-ui/dist/index.css'
 import '../src/styles/index.less'
 import { ViteSSG } from 'vite-ssg'
+import ZenlessUI, { locale } from 'zenless-ui'
 import App from './App.vue'
 import { routes } from './router'
 import { articleIndex, loadArticleHtml, prerenderedArticle } from './lib/content'
@@ -16,7 +19,10 @@ const notFound = (path: string) => ({
 export const createApp = ViteSSG(
   App,
   { routes, base: import.meta.env.BASE_URL },
-  ({ router }) => {
+  ({ app, router }) => {
+    // 全局注册 zenless-ui 组件（<ZButton>、<ZTag> 等），并切到简体中文文案
+    app.use(ZenlessUI, { locale: locale.zhCn })
+
     router.beforeEach(async (to) => {
       if (to.name !== 'article') return
       const id = Number(to.params.id)

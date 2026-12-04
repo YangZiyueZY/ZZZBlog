@@ -40,7 +40,5 @@ ssl/
 .npmrc
 
 # Cloudflare Worker 本地状态 / 本地密钥（勿提交）
-worker/.wrangler/
-worker/.dev.vars
 .wrangler/
 

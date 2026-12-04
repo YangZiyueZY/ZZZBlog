@@ -1,14 +1,19 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { siteCategories } from '../lib/categories'
+import { articleCategoryItems, type CategoryItem } from '../lib/categories'
 
+/**
+ * 当前文章的分类：来自 frontmatter 的 categories（Pages CMS「分类」字段），
+ * 文章写了几个就显示几个；不读全站分类清单，也不再依赖 src/config/site.ts 的写死列表。
+ */
 const props = defineProps<{
-  current: string[]
+  categories: string[]
 }>()
 
 const open = ref(false)
 const panelId = 'article-category-panel'
-const summary = computed(() => props.current.join(' / '))
+const items = computed<CategoryItem[]>(() => articleCategoryItems(props.categories))
+const summary = computed(() => items.value.map((item) => item.name).join(' / '))
 </script>
 
 <template>
@@ -39,14 +44,14 @@ const summary = computed(() => props.current.join(' / '))
       :aria-hidden="!open"
     >
       <div class="category-collapse__inner">
+        <p class="article-category-lead">本文归入以下分类，点击可查看同分类的其它文章。</p>
         <div class="article-category-chips">
           <RouterLink
-            v-for="item in siteCategories"
+            v-for="item in items"
             :key="item.name"
             :to="{ path: '/article/', query: { category: item.name } }"
             class="article-category-chip"
-            :class="{ 'is-active': current.includes(item.name), 'is-empty': item.count === 0 }"
-            :aria-current="current.includes(item.name) ? 'page' : undefined"
+            :class="{ 'is-empty': item.count === 0 }"
           ><span>{{ item.name }}</span> <em>{{ item.count }}</em></RouterLink>
         </div>
         <RouterLink to="/article/" class="article-category-all">全部文章 ↗</RouterLink>

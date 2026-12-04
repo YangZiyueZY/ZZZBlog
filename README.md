@@ -27,8 +27,8 @@ v2 使用 **Vue 3 + Vite + vite-ssg** 构建：页面在构建期预渲染为静
 | `/article/` | 文章瀑布流列表，封面懒加载 + 加载动画，可按分类筛选 |
 | `/article/:id/` | 文章详情：目录联动、阅读进度、图片预览、代码复制、上下篇、评论区 |
 | `/entertainment/` | 娱乐：「游戏」与「二游资讯」两个标签页 |
-| `/about/` | 更多：友链、工具、站点入口 |
-| `/profile/` | 个人主页：名片横幅、项目、徽章、画廊、工具 |
+| `/about/` | 更多：友链、工具 |
+| `/profile/` | 个人主页：名片横幅、项目、徽章、画廊；「关于」页签为技术栈 / 构建与部署 / 站点入口 |
 | 独立后台 | <https://admin.sumuxi.cfd/>：评论审核 / 浏览统计（Cloudflare Pages，不收录） |
 | `/404/` | 未找到 |
 
@@ -58,14 +58,17 @@ v2 使用 **Vue 3 + Vite + vite-ssg** 构建：页面在构建期预渲染为静
 - 数据来自 [GameNewsPull](https://github.com/YangZiyueZY/GameNewsPull) 的静态 API：最新 50 条官方动态 + 游戏元信息 + 官方影像
 - 固定 7 家厂商页签，默认「米哈游」，支持 `#publisher=<key>` 深链（如 `/entertainment/?tab=news#publisher=mihoyo`）
 - 每个游戏一张卡片：当前 / 下一版本、卡池角色、当前活动、角色生日、最新动态（列表可滚动）、官方影像（最多 4 部）
+- 卡池分区与 API 契约一一对应：角色池「限定卡池」、异环「协定卡池」、星布谷地「限定卡池（当季奇物）」（星海唤舟 / 奇兑，展示服饰套装、主题家具与奇兑外观，不是角色）；武器池按契约不展示
 - 官方影像支持站内弹层预览（B 站播放器 iframe），并提供外链兜底
-- 图片图床可切换：哔33 CDN（默认）/ jsd.onmicrosoft.cn / jsdmirror.com / jsdmirror.cn / 直连 GitHub，选择保存在 `localStorage`
+- 图片图床可切换：哔33 CDN（默认）/ jsd.onmicrosoft.cn / jsdmirror.com / jsdmirror.cn / 直连 GitHub，选择保存在 `localStorage`；下拉用 zenless-ui 的 `ZDropdown` + `ZButton`（hollow）+ `ZDropdownItem`
 - 卡片使用瀑布流布局，长短卡片不再互相留白
+- 「游戏」页签的两张游戏卡用 zenless-ui 重写：`ZPattern` 底纹、`ZTag` 信息 chips（类型 / 平台 / 性质 / 原作）、`ZButton` 开始游戏、`ZLink` 查看源码与原作者主页
 
 ### 站点工程
 
 - 站点信息集中配置（`src/config/site.ts`）：站点名、域名、子路径、作者信息一处修改全局生效
 - 项目卡片的协议、更新时间、star、fork 在构建时自动同步 GitHub，失败时沿用上次快照
+- 移动端顶部导航：右上角折叠按钮与菜单项全部用 zenless-ui 的 `ZButton` / `ZIcon`，展开时按钮变站点酸性黄，当前页高亮
 - 全局滚动容器：文档本身不滚动，移动端浏览器地址栏不会随滚动收起，`100vh` 不再抖动
 - 首屏加载动画（深色底 + 右下角角色动画），挂载完成后淡出
 - RSS、sitemap、robots、canonical、JSON-LD 结构化数据开箱即用
@@ -146,12 +149,13 @@ categories: ['分类']
 - `id` 同时决定文章详情页地址 `/article/<id>/`，请不要与已有文章重复
 - `views` 字段仅为兼容旧内容保留，不再直接展示；真实浏览数由 Worker 统计（见 [docs/comments.md](docs/comments.md)）
 - `categories` 会汇总成「文章分类」卡：文章页 hero 下方一条、列表页顶部一块，**默认折叠**，点击展开；一篇可填多个分类，没填的归入「随笔」
-- 默认展示 `随笔 / 技术 / AI / 资讯` 四个分类（`src/config/site.ts` 的 `articleCategories` 可改）；暂时没有文章的分类计数为 0、颜色变淡
-- 新增分类不需要改代码，写进任意文章的 `categories` 后构建时会自动出现在卡片里
+- **文章页那条只列当前文章自己的分类**（顺序照 frontmatter 里填写的来，计数是全站同分类的文章数），文章写几个就显示几个，不读全站分类清单
+- 列表页那块的候选分类按文章实际内容汇总；`src/config/site.ts` 的 `articleCategories` 只决定展示顺序（列出的分类即使没有文章也会出现、计数为 0、颜色变淡）
+- 新增分类不需要改代码：在 Pages CMS 的「分类」字段里填上名字，构建后文章页与列表页都会自动出现
 
 分类卡默认折叠，点击「展开」才显示分类 chips；列表页可按分类筛选（`/article/?category=随笔`）：
 
-<img src="assets/readme/preview-categories.webp" alt="文章详情页分类条（默认折叠）" width="100%"/>
+<img src="assets/readme/preview-categories.webp" alt="文章详情页分类卡（展开后只显示本文分类）" width="100%"/>
 
 <img src="assets/readme/preview-categories-list.webp" alt="文章列表页分类卡（默认折叠）" width="100%"/>
 
@@ -187,7 +191,7 @@ export const siteConfig = {
 
 | 数据 | 来源 | 同步方式 |
 | --- | --- | --- |
-| 二游资讯 / 游戏卡片 | [GameNewsPull](https://github.com/YangZiyueZY/GameNewsPull) 静态 API | 客户端按需拉取，多镜像回退 + 15 分钟会话缓存 |
+| 二游资讯 / 游戏卡片 | [GameNewsPull](https://github.com/YangZiyueZY/GameNewsPull) 静态 API | 客户端按需拉取，多镜像回退 + 18 小时本地缓存（localStorage，键 `zzzblog:gamenews:v6`，缺字段的旧缓存会被判废重拉） |
 | 项目卡片元信息 | 各仓库 GitHub API | `scripts/fetch-projects.ts` 构建时拉取，写入 `src/data/projects.remote.json` |
 | 静态图片 | GameNewsPull 仓库图片 | 可在二游资讯页切换图床，默认 `cdn.bili33.top` |
 
@@ -219,7 +223,7 @@ export const siteConfig = {
 │   └── types/
 ├── scripts/                  # 内容构建、RSS、项目同步、PWA 图标、评论 mock
 ├── （本地兄弟目录 admin WebUI/ 独立管理后台，不属于本仓库；Cloudflare Pages 项目 zzzblog-admin）
-├── worker/                   # Cloudflare Worker + D1 评论 / 浏览后端
+├── （本地兄弟目录 ZZZBlogComments/ 评论 / 浏览统计 Worker + D1，不属于本仓库）
 ├── public/                   # 静态资源（img/ 目录规范见 docs/static-assets.md、图标、加载动画、comments-config.json）
 ├── assets/readme/            # README 演示图
 ├── vite.config.ts            # Vite / SSG / PWA / RSS 开发中间件
@@ -271,7 +275,7 @@ SITE_URL=https://example.com SITE_BASE=/blog pnpm build
 <img src="assets/readme/preview-admin.webp" alt="独立评论管理后台 admin.sumuxi.cfd" width="100%"/>
 
 
-- `worker/`：零依赖 Worker，D1 存评论 / 点赞 / 限流，接口契约见 [docs/comments-api.md](docs/comments-api.md)
+- `../ZZZBlogComments/`：独立子项目，零依赖 Worker + D1，存评论 / 点赞 / 限流；接口契约见 [docs/comments-api.md](docs/comments-api.md)
 - 前台：`app/components/comments/` + `src/styles/comments.less`，与文章页同一套深色 / 酸性黄视觉
 - 功能：嵌套回复、点赞、最新 / 最热排序、分页、站长标识、待审核开关、蜜罐与频率限制、Turnstile 人机验证
 - 后台：独立 Pages 站点 `https://admin.sumuxi.cfd/`（项目 `zzzblog-admin`，源码在本地兄弟目录 `../admin WebUI/`，**不在本仓库**；在仓库根执行 `pnpm admin:deploy` 即可上传该目录），用 `ADMIN_TOKEN` 登录，支持评论审核与浏览统计修正
@@ -290,6 +294,7 @@ SITE_URL=https://example.com SITE_BASE=/blog pnpm build
 - [vite-plugin-pwa](https://vite-pwa-org.netlify.app) — PWA 与离线缓存
 - [feed](https://github.com/jpmonette/feed) — RSS 生成
 - [zod](https://zod.dev) — frontmatter 校验
+- [Zenless UI](https://chrischan13.github.io/zenless-ui/) — 仿绝区零 Vue 3 组件库（全局注册；SSG 补丁与用法见 [docs/zenless-ui.md](docs/zenless-ui.md)）
 - [sharp](https://sharp.pixelplumbing.com) — 构建期图片处理
 - [Cloudflare Workers](https://workers.cloudflare.com) + [D1](https://developers.cloudflare.com/d1/) — 评论后端与数据库
 

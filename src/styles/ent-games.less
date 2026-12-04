@@ -1,0 +1,365 @@
+/* =========================================================
+   娱乐页「游戏」页签：zenless-ui 组件化的游戏卡
+   - 结构与配色沿用站点：酸性黄 + 信号绿 + 斜切角 + 深色面板
+   - 组件：ZPattern（底纹）/ ZTag（信息 chips）/ ZButton（开始游戏）/ ZLink（源码、原作）
+   - 类名统一 gf-* 前缀，避免与二游资讯的 .game-* 样式互相污染
+   ========================================================= */
+
+.gf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  margin-top: 2rem;
+}
+
+.gf-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  gap: clamp(1.2rem, 3vw, 2.4rem);
+  padding: clamp(1.3rem, 2.4vw, 2.1rem);
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(241, 216, 1, 0.08), transparent 58%),
+    linear-gradient(165deg, #141414, #080808 72%);
+  border: 1px solid #2b2b2b;
+  border-left: 3px solid #f1d801;
+  clip-path: polygon(0 0, calc(100% - 2rem) 0, 100% 2rem, 100% 100%, 0 100%);
+  transition: border-left-color 0.2s ease;
+}
+
+.gf-card:hover {
+  border-left-color: #ffe94a;
+}
+
+/* ZPattern 铺底：极淡的棋盘格，只在左上角显影 */
+.gf-pattern {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.3;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(135deg, rgba(0, 0, 0, 0.9), transparent 64%);
+  mask-image: linear-gradient(135deg, rgba(0, 0, 0, 0.9), transparent 64%);
+}
+
+.gf-index {
+  position: absolute;
+  right: -0.5rem;
+  bottom: -1.6rem;
+  z-index: 0;
+  color: rgba(241, 216, 1, 0.12);
+  font-size: 6.5rem;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.08em;
+  pointer-events: none;
+}
+
+.gf-main,
+.gf-visual {
+  position: relative;
+  z-index: 1;
+}
+
+.gf-main {
+  min-width: 0;
+}
+
+/* ---------- 顶部：编号 + 在线状态 ---------- */
+
+.gf-topline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+}
+
+.gf-kicker {
+  color: #f1d801;
+  font-size: 0.66rem;
+  font-weight: bold;
+  letter-spacing: 0.32em;
+}
+
+.gf-kicker-mark {
+  margin-right: 0.45rem;
+  color: #6bbd00;
+  letter-spacing: -0.1em;
+}
+
+.gf-status.z-tag {
+  height: 1.6rem;
+  padding: 0 0.7rem;
+  color: #b9d98a;
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  background: rgba(107, 189, 0, 0.08);
+  border: 1px solid rgba(107, 189, 0, 0.32);
+}
+
+.gf-status-text {
+  display: inline-flex;
+  align-items: center;
+}
+
+.gf-status-text::before {
+  content: '';
+  width: 0.36rem;
+  height: 0.36rem;
+  margin-right: 0.4rem;
+  background: #6bbd00;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(107, 189, 0, 0.14);
+}
+
+/* ---------- 文案 ---------- */
+
+.gf-title {
+  margin: 0.7rem 0 0;
+  color: #fff;
+  font-size: clamp(2rem, 3.4vw, 2.85rem);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.04;
+  text-shadow: var(--text-shadow-black);
+}
+
+.gf-sub {
+  margin: 0.5rem 0 0;
+  color: #f1d801;
+  font-size: 0.92rem;
+  font-style: italic;
+  font-weight: bold;
+  letter-spacing: 0.02em;
+}
+
+.gf-desc {
+  max-width: 36rem;
+  margin: 0.9rem 0 0;
+  color: #cfcac2;
+  font-size: 0.88rem;
+  line-height: 1.8;
+}
+
+/* ---------- 信息 chips：类型 / 平台 / 性质 / 原作 ---------- */
+
+.gf-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.35rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gf-tag.z-tag {
+  height: 1.9rem;
+  padding: 0 0.7rem;
+  color: #cfcac2;
+  font-size: 0.72rem;
+  background: #0b0b0b;
+  border: 1px solid #2b2b2b;
+  border-radius: 0.35rem;
+}
+
+.gf-tag-key {
+  margin-right: 0.45rem;
+  color: #6f6f6f;
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+}
+
+.gf-tag-value {
+  color: #f1efe9;
+  font-style: italic;
+  font-weight: bold;
+}
+
+.gf-tag--author.z-tag {
+  background: rgba(241, 216, 1, 0.05);
+  border-color: rgba(241, 216, 1, 0.28);
+}
+
+.gf-author.z-link {
+  color: #f1d801;
+  font-size: 0.72rem;
+  font-style: italic;
+  font-weight: bold;
+  letter-spacing: 0.01em;
+}
+
+.gf-author.z-link:hover {
+  color: #6bbd00;
+}
+
+/* ---------- 操作：开始游戏（ZButton）+ 查看源码（ZLink） ---------- */
+
+.gf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 1.55rem 0 0;
+}
+
+.gf-play.z-button {
+  box-sizing: border-box;
+  height: 3rem;
+  padding: 0 1.9rem;
+  color: #080808;
+  font-family: inherit;
+  font-size: 1rem;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  transition: filter 0.18s ease;
+}
+
+.gf-play.z-button:hover {
+  filter: brightness(1.06);
+}
+
+.gf-action-icon {
+  font-size: 1rem;
+}
+
+.gf-play .gf-action-icon {
+  margin-left: 0.5rem;
+}
+
+.gf-repo.z-link {
+  box-sizing: border-box;
+  height: 3rem;
+  padding: 0 1.3rem;
+  color: #cfcac2;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-style: italic;
+  font-weight: bold;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid #333;
+  border-radius: 9999px;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+.gf-repo .gf-action-icon {
+  margin: 0 0.45rem 0 0;
+}
+
+.gf-repo.z-link:hover {
+  color: #f1d801;
+  background: rgba(241, 216, 1, 0.06);
+  border-color: #f1d801;
+}
+
+.gf-play.z-button:focus-visible,
+.gf-repo.z-link:focus-visible,
+.gf-author.z-link:focus-visible {
+  outline: 2px solid #6bbd00;
+  outline-offset: 3px;
+}
+
+/* ---------- 右侧视觉框 ---------- */
+
+.gf-visual {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  margin: 0;
+  padding: 1.4rem;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 44%, rgba(241, 216, 1, 0.2), rgba(241, 216, 1, 0) 64%),
+    #0a0a0a;
+  border: 1px solid #2e2e2e;
+  clip-path: polygon(0 1.6rem, 1.6rem 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.gf-visual-pattern {
+  position: absolute;
+  inset: 0;
+  opacity: 0.45;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(circle at 50% 44%, rgba(0, 0, 0, 0.95), transparent 72%);
+  mask-image: radial-gradient(circle at 50% 44%, rgba(0, 0, 0, 0.95), transparent 72%);
+}
+
+.gf-visual img {
+  position: relative;
+  z-index: 1;
+  width: min(10rem, 100%);
+  height: auto;
+  filter: drop-shadow(0 14px 30px rgba(0, 0, 0, 0.55));
+}
+
+.gf-visual-tag {
+  position: absolute;
+  bottom: 0.8rem;
+  left: 0.9rem;
+  z-index: 1;
+  color: #6bbd00;
+  font-size: 0.56rem;
+  font-weight: bold;
+  letter-spacing: 0.24em;
+}
+
+@media (max-width: 767px) {
+  .gf-list {
+    gap: 1rem;
+    margin-top: 1.3rem;
+  }
+
+  .gf-card {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    padding: 1.15rem;
+    clip-path: polygon(0 0, calc(100% - 1.2rem) 0, 100% 1.2rem, 100% 100%, 0 100%);
+  }
+
+  .gf-visual {
+    order: -1;
+    min-height: 8.5rem;
+    padding: 1rem;
+  }
+
+  .gf-visual img {
+    width: 6.4rem;
+  }
+
+  .gf-index {
+    right: -0.4rem;
+    bottom: -1.2rem;
+    font-size: 5rem;
+  }
+
+  .gf-title {
+    font-size: 1.85rem;
+  }
+
+  .gf-desc {
+    font-size: 0.84rem;
+  }
+
+  .gf-meta {
+    gap: 0.4rem;
+    margin-top: 1.1rem;
+  }
+
+  .gf-tag.z-tag {
+    font-size: 0.66rem;
+  }
+
+  .gf-actions {
+    gap: 0.55rem;
+    margin-top: 1.2rem;
+  }
+
+  .gf-play.z-button,
+  .gf-repo.z-link {
+    flex: 1 1 9rem;
+    justify-content: center;
+  }
+}

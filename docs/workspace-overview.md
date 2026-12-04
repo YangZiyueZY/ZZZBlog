@@ -11,12 +11,15 @@
 │   ├── .git/                 # 独立 git 仓库，remote 指向博客仓库
 │   ├── .github/              # GitHub Actions（仓库根）
 │   ├── .pages.yml            # Pages CMS 配置（仓库根）
-│   ├── app/  src/  public/  scripts/  worker/  assets/  docs/
+│   ├── app/  src/  public/  scripts/  assets/  docs/
 │   ├── public/img/articles/  # 文章封面与正文图（Pages CMS 上传目标）
 │   ├── public/img/site/      # 站点级图片
 │   └── README.md             # 博客项目详细文档
 ├── admin WebUI/              # 独立管理后台（纯静态，Cloudflare Pages）
 │   └── index.html admin.css admin.js _headers _redirects robots.txt
+├── ZZZBlogComments/          # 评论 / 浏览统计 Worker + D1（独立子项目，不在 GitHub）
+│   ├── src/  test/  schema.sql  wrangler.toml
+│   └── .dev.vars             # 本地密钥（gitignore）
 ├── 长期记忆/                 # 整个工作区的记忆（博客 + 后台 + 部署 + 运维）
 │   ├── README.md             # 索引
 │   └── project-memory.md / deployment.md / pagescms-* / static-assets.md / operations-runbook.md / decision-log.md
@@ -38,7 +41,10 @@ cd Blog
 pnpm dev          # 本地开发
 pnpm build        # 构建 dist/
 pnpm admin:deploy # 发布后台：wrangler pages deploy "../admin WebUI"
-pnpm comments:deploy
+
+# 评论 / 浏览 Worker（独立子项目）
+cd ../ZZZBlogComments
+pnpm deploy
 
 # 后台目录不参与博客构建，也没有独立 package.json
 ls "admin WebUI"

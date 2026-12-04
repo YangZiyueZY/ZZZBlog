@@ -1,18 +1,10 @@
 <script setup lang="ts">
 import DefaultLayout from '../layouts/DefaultLayout.vue'
 import { aboutInfo } from '../../src/data/about'
-import { authorInfo, siteConfig, withBase } from '../../src/config/site'
+import { siteConfig, withBase } from '../../src/config/site'
 
 const friendGroup = aboutInfo.find((group) => group.title === '友链')
 const friends = friendGroup?.item.flatMap((column) => column.item) ?? []
-
-interface SiteLink {
-  title: string
-  description: string
-  href: string
-  mono: string
-  icon?: string
-}
 
 const tools = [
   {
@@ -31,36 +23,15 @@ const tools = [
   },
 ]
 
-const siteLinks: SiteLink[] = [
-  {
-    title: 'RSS 订阅',
-    description: '用阅读器订阅本站，文章更新自动送达。',
-    href: withBase('/rss.xml'),
-    mono: 'RSS',
-  },
-  {
-    title: 'GitHub',
-    description: '本站源码与后续更新都在这里。',
-    href: 'https://github.com/YangZiyueZY/ZZZBlog',
-    icon: '/img/icons/github.svg',
-    mono: 'GH',
-  },
-  {
-    title: '邮件联系',
-    description: authorInfo.email,
-    href: `mailto:${authorInfo.email}`,
-    mono: '@',
-  },
-]
 </script>
 
 <template>
-  <DefaultLayout :title="`更多 - ${siteConfig.blogName}`" :description="`${siteConfig.blogName} 的友链与更多入口`">
+  <DefaultLayout :title="`更多 - ${siteConfig.blogName}`" :description="`${siteConfig.blogName} 的友链与常用工具`">
     <div class="more-page">
       <header class="more-hero">
         <span class="more-hero-en" aria-hidden="true">MORE</span>
         <h1>更多</h1>
-        <p>友链、订阅与联系入口。想交换友链，欢迎邮件联系。</p>
+        <p>友链与常用工具。想交换友链，欢迎邮件联系。</p>
       </header>
 
       <section class="more-section" aria-labelledby="more-friends">
@@ -110,29 +81,6 @@ const siteLinks: SiteLink[] = [
         </div>
       </section>
 
-      <section class="more-section" aria-labelledby="more-links">
-        <h2 id="more-links"><span class="more-section-mark" aria-hidden="true">//</span> 站点入口</h2>
-        <div class="more-grid card-backdrop">
-          <a
-            v-for="link in siteLinks"
-            :key="link.title"
-            class="more-card"
-            :href="link.href"
-            :target="link.href.startsWith('http') ? '_blank' : undefined"
-            :rel="link.href.startsWith('http') ? 'noopener noreferrer' : undefined"
-          >
-            <span class="more-card-icon" :class="link.icon ? 'more-card-icon--tool' : 'more-card-icon--mono'">
-              <img v-if="link.icon" :src="withBase(link.icon)" :alt="link.title" loading="lazy" decoding="async" />
-              <template v-else>{{ link.mono }}</template>
-            </span>
-            <span class="more-card-body">
-              <strong>{{ link.title }}</strong>
-              <span>{{ link.description }}</span>
-            </span>
-            <span class="more-card-arrow" aria-hidden="true">↗</span>
-          </a>
-        </div>
-      </section>
     </div>
   </DefaultLayout>
 </template>

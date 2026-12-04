@@ -95,6 +95,8 @@ watch(imageCdn, () => {
 const statusClass = (status: string): string => {
   if (status === '进行中') return 'is-live'
   if (status === '即将开始') return 'is-soon'
+  // 「时间待定」没有确定日期，别按已结束上灰色，用中性色避免误导
+  if (status === '时间待定') return 'is-pending'
   return 'is-ended'
 }
 </script>
@@ -241,6 +243,48 @@ const statusClass = (status: string): string => {
       </div>
     </section>
 
+    <!-- 协定卡池（异环「限定棋盘」）：与角色限定池分开渲染，避免混排 -->
+    <section v-if="game.pactBanners.length" class="game-section">
+      <header class="game-section-head">
+        <h4>协定卡池</h4>
+        <span>{{ game.pactBanners.length }} 个</span>
+      </header>
+
+      <div v-for="(banner, index) in game.pactBanners" :key="`pact-${banner.poolName}-${index}`" class="game-banner">
+        <div class="game-banner-main">
+          <span class="game-banner-type">{{ banner.typeLabel || '协定' }}</span>
+          <span class="game-banner-chars">{{ banner.characters.join('、') || banner.poolName }}</span>
+          <span v-if="banner.daysRemaining !== null" class="game-banner-days">剩 {{ banner.daysRemaining }} 天</span>
+        </div>
+        <div class="game-banner-sub">
+          <span class="game-banner-pool">{{ banner.poolName }}</span>
+          <span v-if="banner.endAt">至 {{ formatDateShort(banner.endAt) }}</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 限定卡池（当季奇物）：星布谷地「星海唤舟 / 奇兑」，抽兑的是外观而不是角色 -->
+    <section v-if="game.curios.length" class="game-section">
+      <header class="game-section-head">
+        <h4>限定卡池（当季奇物）</h4>
+        <span>{{ game.curios.length }} 个</span>
+      </header>
+
+      <div v-for="curio in game.curios" :key="curio.id" class="game-banner">
+        <div class="game-banner-main">
+          <span class="game-banner-type">{{ curio.kindLabel || '奇物' }}</span>
+          <span class="game-banner-chars">{{ curio.items.join('、') || curio.poolName }}</span>
+          <span v-if="curio.daysRemaining !== null" class="game-banner-days">剩 {{ curio.daysRemaining }} 天</span>
+        </div>
+        <div class="game-banner-sub">
+          <span class="game-banner-pool">
+            {{ curio.poolName }}<template v-if="curio.channelLabel"> · {{ curio.channelLabel }}</template>
+          </span>
+          <span v-if="curio.endAt">至 {{ formatDateShort(curio.endAt) }}</span>
+        </div>
+      </div>
+    </section>
+
     <!-- 当前活动 -->
     <section v-if="game.events.length" class="game-section">
       <header class="game-section-head">
@@ -251,7 +295,14 @@ const statusClass = (status: string): string => {
       <div v-for="event in game.events" :key="event.title" class="game-event">
         <span class="game-event-status" :class="statusClass(event.status)">{{ event.status }}</span>
         <span class="game-event-body">
-          <strong class="game-event-title">{{ event.title }}</strong>
+          <a
+            v-if="event.url"
+            class="game-event-title"
+            :href="event.url"
+            target="_blank"
+            rel="noopener noreferrer"
+          >{{ event.title }}</a>
+          <strong v-else class="game-event-title">{{ event.title }}</strong>
           <span v-if="event.note" class="game-event-note">{{ event.note }}</span>
         </span>
         <span v-if="event.daysRemaining !== null" class="game-event-days">剩 {{ event.daysRemaining }} 天</span>

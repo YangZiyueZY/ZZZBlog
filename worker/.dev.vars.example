@@ -1,6 +1,0 @@
-# 复制为 worker/.dev.vars 后供 `wrangler dev` 本地使用；不要提交 .dev.vars。
-# 线上环境用 `wrangler secret put <NAME>` 配置，不要写进 wrangler.toml。
-ADMIN_TOKEN=dev-admin-token-change-me
-IP_SALT=dev-salt-change-me
-# 可选：启用 Turnstile 时填写
-# TURNSTILE_SECRET_KEY=

@@ -32,6 +32,27 @@ export interface BannerInfo {
   endAt: string
 }
 
+/**
+ * 当季奇物（外观池）：星布谷地「星海唤舟 / 奇兑」抽兑的是服饰套装、主题家具与奇兑外观，
+ * 没有角色。API 里走独立字段 seasonal_curios[]（结构与 up_banners[] 同构）。
+ */
+export interface CurioInfo {
+  /** `<source_id>:<奇物名>`，API 提供的稳定去重键 */
+  id: string
+  poolName: string
+  /** outfit | furniture | exchange_outfit | exchange_furniture | other */
+  kind: string
+  /** 服饰套装 / 主题家具 / 服饰奇兑 / 家具奇兑 */
+  kindLabel: string
+  /** 星海唤舟 / 奇兑 */
+  channelLabel: string
+  /** 该期可获得的外观物件名 */
+  items: string[]
+  daysRemaining: number | null
+  startAt: string
+  endAt: string
+}
+
 export interface EventInfo {
   title: string
   status: string
@@ -70,6 +91,10 @@ export interface GameCard {
   previewReplayUrl: string
   /** 进行中的卡池（最多 4 个） */
   banners: BannerInfo[]
+  /** 进行中的协定卡池（异环「限定棋盘」，最多 4 个） */
+  pactBanners: BannerInfo[]
+  /** 进行中的当季奇物（外观池，最多 6 个） */
+  curios: CurioInfo[]
   /** 官方公布的 UP 角色汇总（卡池未解析时的兜底） */
   currentUpCharacters: string[]
   /** 进行中 / 最近的活动（最多 4 个） */

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { defaultVendorKey, formatUpdated, loadGameNews, loadNews, saveNewsCache } from '../../lib/gamenews'
 import type { GameNews, NewsData } from '../../lib/gamenews'
 import { useCardMasonry } from '../../composables/useCardMasonry'
@@ -55,70 +55,16 @@ useCardMasonry(gridRef, active)
 
 /** 图床：图片与资讯接口共用，默认哔33，可切其它镜像或直连 */
 const { cdn: imageCdn, options: cdnOptions, setCdn } = useImageCdn()
-const cdnOpen = ref(false)
-const cdnRef = ref<HTMLElement | null>(null)
-const cdnButtonRef = ref<HTMLButtonElement | null>(null)
-const cdnMenuRef = ref<HTMLElement | null>(null)
-const cdnMenuStyle = ref<Record<string, string>>({})
 const currentCdnLabel = computed(() => cdnOptions.find((option) => option.key === imageCdn.value)?.label ?? '')
 
-const chooseCdn = (key: ImageCdnKey) => {
-  setCdn(key)
-  cdnOpen.value = false
-}
-
 /**
- * 菜单用 fixed 定位并夹在视口内：
- * 按钮在工具栏左右位置会随屏宽变化，纯 CSS 的 left/right 锚定会溢出屏幕。
+ * 图床下拉改用 zenless-ui 的 ZDropdown（触发按钮是 ZButton 的 hollow 样式）。
+ * 下拉项的 command 就是图床 key，setCdn 内部会再校验一次并写入 localStorage，
+ * 切换后由下面的 watch(imageCdn) 触发整批数据重拉。
  */
-const positionCdnMenu = () => {
-  const button = cdnButtonRef.value
-  if (!button || typeof window === 'undefined') return
-  const rect = button.getBoundingClientRect()
-  const width = Math.min(200, window.innerWidth - 24)
-  // 与 interk 的下拉一致：菜单右边缘对齐按钮右边缘，再夹进视口
-  const left = Math.min(
-    Math.max(12, rect.right - width),
-    Math.max(12, window.innerWidth - width - 12),
-  )
-  const menu = cdnMenuRef.value
-  const height = menu?.offsetHeight ?? 0
-  let top = rect.bottom + 6
-  if (height && top + height > window.innerHeight - 12) {
-    top = Math.max(12, rect.top - height - 6)
-  }
-  cdnMenuStyle.value = { left: `${left}px`, top: `${top}px`, width: `${width}px` }
-}
-
-const toggleCdn = async () => {
-  if (cdnOpen.value) {
-    cdnOpen.value = false
-    return
-  }
-  cdnOpen.value = true
-  await nextTick()
-  positionCdnMenu()
-}
-
-/** 页面滚动 / 尺寸变化时关闭，避免菜单和按钮脱节 */
-const onScrollClose = (event: Event) => {
-  if (!cdnOpen.value) return
-  const target = event.target as Node | null
-  if (target && cdnMenuRef.value?.contains(target)) return
-  cdnOpen.value = false
-}
-const onResizeClose = () => {
-  if (cdnOpen.value) cdnOpen.value = false
-}
-
-const onDocumentClick = (event: MouseEvent) => {
-  if (!cdnOpen.value) return
-  const node = event.target as Node
-  if (cdnRef.value?.contains(node)) return
-  cdnOpen.value = false
-}
-const onDocumentKeydown = (event: KeyboardEvent) => {
-  if (event.key === 'Escape') cdnOpen.value = false
+const chooseCdn = (command: unknown) => {
+  if (typeof command !== 'string') return
+  setCdn(command as ImageCdnKey)
 }
 
 /** 把单款游戏的完整动态合并回当前数据 */
@@ -205,20 +151,12 @@ const onHashChange = () => {
 }
 
 onMounted(() => {
-  document.addEventListener('click', onDocumentClick)
-  document.addEventListener('keydown', onDocumentKeydown)
   window.addEventListener('hashchange', onHashChange)
-  window.addEventListener('scroll', onScrollClose, true)
-  window.addEventListener('resize', onResizeClose)
   void load()
 })
 
 onBeforeUnmount(() => {
-  document.removeEventListener('click', onDocumentClick)
-  document.removeEventListener('keydown', onDocumentKeydown)
   window.removeEventListener('hashchange', onHashChange)
-  window.removeEventListener('scroll', onScrollClose, true)
-  window.removeEventListener('resize', onResizeClose)
 })
 </script>
 
@@ -230,51 +168,34 @@ onBeforeUnmount(() => {
         <template v-else>正在汇总厂商动态…</template>
       </span>
       <div class="news-tools">
-        <div ref="cdnRef" class="news-cdn">
-          <div class="news-cdn-track">
-            <button
-              ref="cdnButtonRef"
-              class="news-cdn-button"
-              type="button"
-              :aria-expanded="cdnOpen"
-              aria-haspopup="menu"
-              :aria-label="`数据源：${currentCdnLabel}`"
-              title="图片与资讯接口都走这个 CDN"
-              @click="toggleCdn"
+        <ZDropdown
+          class="news-cdn"
+          trigger="click"
+          :hide-on-command="false"
+          @command="chooseCdn"
+        >
+          <ZButton
+            class="news-cdn-button"
+            hollow
+            icon="arrow-bottom"
+            native-type="button"
+            :title="`数据源：${currentCdnLabel}`"
+            :aria-label="`数据源：${currentCdnLabel}`"
+          >
+            <span>{{ currentCdnLabel }}</span>
+          </ZButton>
+          <template #dropdown>
+            <ZDropdownItem
+              v-for="option in cdnOptions"
+              :key="option.key"
+              :command="option.key"
+              :class="{ 'is-active': option.key === imageCdn }"
+              :title="option.hint"
             >
-              <span class="news-cdn-value">{{ currentCdnLabel }}</span>
-              <svg
-                class="news-cdn-chevron"
-                :class="{ 'is-open': cdnOpen }"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </button>
-          </div>
-
-          <ul v-if="cdnOpen" ref="cdnMenuRef" class="news-cdn-menu" role="menu" aria-label="数据源（图床）" :style="cdnMenuStyle">
-            <li v-for="option in cdnOptions" :key="option.key">
-              <button
-                type="button"
-                role="menuitemradio"
-                :aria-checked="option.key === imageCdn"
-                class="news-cdn-option"
-                :class="{ 'is-active': option.key === imageCdn }"
-                :title="option.hint"
-                @click="chooseCdn(option.key)"
-              >
-                {{ option.label }}
-              </button>
-            </li>
-          </ul>
-        </div>
+              {{ option.label }}
+            </ZDropdownItem>
+          </template>
+        </ZDropdown>
 
         <button
           class="news-refresh"
