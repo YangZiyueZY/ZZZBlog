@@ -15,14 +15,15 @@ app/components/comments/
   CommentSection.vue                   评论区容器：标题、排序、表单、列表、分页、状态
   CommentItem.vue                      单条评论 + 递归回复
   CommentForm.vue                      发表 / 回复表单（昵称、邮箱、网址、表情、快捷键）
-  CommentAvatar.vue                    头像（Cravatar 哈希图，失败回落昵称首字）
+  CommentAvatar.vue                    头像（自定义 Cravatar / 默认头像池，失败回落昵称首字）
 app/composables/useComments.ts         加载 / 分页 / 排序 / 提交 / 点赞 / 身份记忆
 app/lib/comments.ts                    API 客户端、运行时配置、时间与头像工具
 app/lib/views.ts                       文章浏览数：批量读取、访问上报、前端缓存
 ../admin WebUI/                        独立管理后台（仓库外，Cloudflare Pages + 原生 JS）
 src/styles/comments.less               主题样式（深色卡片 + 酸性黄 / 信号绿）
 ../ZZZBlogComments/                    评论 / 浏览统计 Worker + D1（独立子项目，不在本仓库）
-public/comments-config.json            运行时 API 地址（改完重新部署静态站即可，无需重新构建）
+public/comments-config.json            运行时 API 地址与默认头像目录
+public/img/comments/default-avatars/   默认头像池（米游社绳网头像 11 张 WebP）
 ```
 
 ## 前端配置
@@ -37,7 +38,8 @@ public/comments-config.json            运行时 API 地址（改完重新部署
 {
   "apiBaseUrl": "https://comments.ailian.kdns.fr",
   "viewsApiBaseUrl": "https://views.ailian.kdns.fr",
-  "avatarBaseUrl": "https://cravatar.cn/avatar/"
+  "avatarBaseUrl": "https://cravatar.cn/avatar/",
+  "defaultAvatarBaseUrl": "/img/comments/default-avatars/"
 }
 ```
 
@@ -80,11 +82,14 @@ npx wrangler d1 create zzzblog-comments
 # 2. 建表（可重复执行）
 pnpm db:init
 
-# 3. 管理令牌与盐（交互式输入）
+# 3. 已有库补默认头像字段并回填历史评论（新库跳过；只执行一次）
+pnpm db:migrate:avatars
+
+# 4. 管理令牌与盐（交互式输入）
 npx wrangler secret put ADMIN_TOKEN
 npx wrangler secret put IP_SALT
 
-# 4. 部署
+# 5. 部署
 pnpm deploy:worker
 ```
 
@@ -93,6 +98,17 @@ pnpm deploy:worker
 1. 把 Worker 域名写进 `public/comments-config.json` 的 `apiBaseUrl`；
 2. 把线上站点来源（含协议与端口）加进 `../ZZZBlogComments/wrangler.toml` 的 `ALLOWED_ORIGINS`，重新 `pnpm deploy:worker`；
 3. 重新构建并发布静态站（`pnpm build` + 对应平台部署），让新的 `comments-config.json` 生效。
+
+## 默认头像
+
+未填邮箱 = 没有设置自定义头像，评论入库时由 Worker 随机分配一张默认头像（已填邮箱的用户仍走 Cravatar，不受影响）。
+
+- 来源：米游社 [《【绝区零】绝区零绳网头像无水印版》](https://www.miyoushe.com/sr/article/56199085)，发帖人发布的 11 张图片
+- 抓取 / 压缩：`pnpm avatars:fetch`（`scripts/fetch-default-avatars.ts`）→ 原图存 `assets/comments/default-avatars/source/`，256×256 WebP 存 `public/img/comments/default-avatars/`
+- 分配：Worker 的 `src/avatars.ts` 持有文件名列表，新建评论 / 站长回复时随机取一张写到 `comments.default_avatar`，之后固定不变
+- 历史评论：执行一次迁移回填（见「部署后端」第 3 步），同样按随机分配
+- 前台：`CommentDTO.defaultAvatar` + `comments-config.json` 的 `defaultAvatarBaseUrl` 拼地址；加载失败回落到昵称首字
+- 回退：帖子接口 / 图片下载失败时脚本整体失败退出，**不覆盖已有头像池**；池为空或未配置时 Worker 返回 `null`，前台仍显示昵称首字
 
 ## 浏览统计
 
@@ -170,7 +186,7 @@ curl -s -X POST "$API/api/admin/comments/12/reply" \
 
 - 内容先整体 HTML 转义，再套白名单 Markdown（粗体 / 斜体 / 删除线 / 行内代码 / 代码块 / 引用 / 链接），
   不输出原始 HTML 与 `<img>`，链接仅放行 `http/https/mailto`。
-- 蜜罐字段 + 同一 IP/文章 10 分钟 5 条限流；邮箱只落库不返回，前台用 MD5 哈希取头像。
+- 蜜罐字段 + 同一 IP/文章 10 分钟 5 条限流；邮箱只落库不返回，前台用 MD5 哈希取头像；未填邮箱的评论只保存随机默认头像文件名。
 - 点赞按匿名 UUID 去重；管理接口使用 Bearer Token 常量时间比较。
 - 详细字段与错误码见 [comments-api.md](./comments-api.md)。
 

@@ -13,7 +13,10 @@ export interface CommentDTO {
   replyTo: string | null
   name: string
   url: string | null
+  /** 自定义头像的邮箱哈希（Cravatar）；未填邮箱时为 null */
   avatarHash: string | null
+  /** 默认头像文件名（如 "07.webp"）；仅未设置自定义头像时有值 */
+  defaultAvatar: string | null
   contentHtml: string
   contentText: string
   isAdmin: boolean
@@ -46,6 +49,8 @@ export interface CommentsRuntimeConfig {
   /** 浏览统计服务地址；未单独配置时复用 apiBaseUrl */
   viewsApiBaseUrl: string
   avatarBaseUrl: string
+  /** 默认头像目录（未设置自定义头像时使用） */
+  defaultAvatarBaseUrl: string
 }
 
 export interface CommentIdentity {
@@ -90,6 +95,9 @@ const envAvatarBase = (import.meta.env.VITE_COMMENTS_AVATAR ?? '').toString().tr
 
 export const DEFAULT_AVATAR_BASE = 'https://cravatar.cn/avatar/'
 
+/** 默认头像图库目录（public/img/comments/default-avatars/），站内路径，渲染时经 withBase() */
+export const DEFAULT_AVATAR_POOL_BASE = '/img/comments/default-avatars/'
+
 /** 线上默认评论服务（Cloudflare Worker 自定义域名，国内可直连） */
 export const DEFAULT_API_BASE = 'https://comments.ailian.kdns.fr'
 
@@ -103,6 +111,7 @@ async function readRuntimeConfig(): Promise<CommentsRuntimeConfig> {
     apiBaseUrl: isDev ? 'http://127.0.0.1:8787' : DEFAULT_API_BASE,
     viewsApiBaseUrl: isDev ? 'http://127.0.0.1:8787' : DEFAULT_VIEWS_BASE,
     avatarBaseUrl: envAvatarBase || DEFAULT_AVATAR_BASE,
+    defaultAvatarBaseUrl: DEFAULT_AVATAR_POOL_BASE,
   }
 
   if (typeof fetch !== 'function') return fallback
@@ -117,6 +126,8 @@ async function readRuntimeConfig(): Promise<CommentsRuntimeConfig> {
       viewsApiBaseUrl:
         trimTrailingSlash((data.viewsApiBaseUrl ?? '').toString().trim()) || fallback.viewsApiBaseUrl,
       avatarBaseUrl: (data.avatarBaseUrl ?? '').toString().trim() || fallback.avatarBaseUrl,
+      defaultAvatarBaseUrl:
+        (data.defaultAvatarBaseUrl ?? '').toString().trim() || fallback.defaultAvatarBaseUrl,
     }
   } catch {
     return fallback
@@ -133,6 +144,7 @@ export async function resolveCommentsRuntimeConfig(): Promise<CommentsRuntimeCon
         apiBaseUrl,
         viewsApiBaseUrl: trimTrailingSlash(envViewsBase) || runtime.viewsApiBaseUrl || apiBaseUrl,
         avatarBaseUrl: runtime.avatarBaseUrl || DEFAULT_AVATAR_BASE,
+        defaultAvatarBaseUrl: runtime.defaultAvatarBaseUrl || DEFAULT_AVATAR_POOL_BASE,
       }
     })()
   }
@@ -189,6 +201,16 @@ export function avatarUrl(hash: string | null | undefined, avatarBase: string): 
   if (!hash) return null
   const base = avatarBase || DEFAULT_AVATAR_BASE
   return `${trimTrailingSlash(base)}/${hash}?d=retro&s=96`
+}
+
+/**
+ * 默认头像地址：文件来自 Worker 随机分配，目录由 comments-config.json 的
+ * `defaultAvatarBaseUrl` 决定。站内路径会自动补部署子路径（withBase）。
+ */
+export function defaultAvatarUrl(file: string | null | undefined, base: string): string | null {
+  if (!file) return null
+  const dir = trimTrailingSlash(base || DEFAULT_AVATAR_POOL_BASE)
+  return withBase(`${dir}/${encodeURIComponent(file)}`)
 }
 
 /** 昵称首字：中文取首字，英文取首字母，最多两个字符 */

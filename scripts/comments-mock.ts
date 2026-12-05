@@ -15,6 +15,7 @@ interface MockComment {
   name: string
   url: string | null
   avatarHash: string | null
+  defaultAvatar: string | null
   contentHtml: string
   contentText: string
   isAdmin: boolean
@@ -26,6 +27,9 @@ interface MockComment {
   postSlug: string
   replies: MockComment[]
 }
+
+/** 本地预览用：与 Worker 一致的默认头像池文件名 */
+const defaultAvatars = ['01.webp', '02.webp', '03.webp', '04.webp', '05.webp', '06.webp', '07.webp', '08.webp', '09.webp', '10.webp', '11.webp']
 
 const now = Date.now()
 const iso = (minutesAgo: number) => new Date(now - minutesAgo * 60_000).toISOString()
@@ -42,6 +46,7 @@ const store: MockComment[] = [
     name: '绳网信号员',
     url: null,
     avatarHash: null,
+    defaultAvatar: '09.webp',
     contentHtml: '这篇记录的<strong>排版</strong>真好看，尤其是右上的目录，读长文的时候很方便。',
     contentText: '这篇记录的排版真好看，尤其是右上的目录，读长文的时候很方便。',
     isAdmin: false,
@@ -59,6 +64,7 @@ const store: MockComment[] = [
     name: 'KingDove',
     url: null,
     avatarHash: null,
+    defaultAvatar: '03.webp',
     contentHtml: '谢谢！目录和进度条都是照着「阅读终端」的感觉做的，暗色下看久了眼睛也舒服一点。',
     contentText: '谢谢！目录和进度条都是照着「阅读终端」的感觉做的，暗色下看久了眼睛也舒服一点。',
     isAdmin: true,
@@ -76,6 +82,7 @@ const store: MockComment[] = [
     name: '安比',
     url: 'https://example.com',
     avatarHash: null,
+    defaultAvatar: '07.webp',
     contentHtml: '请问代码块的行内高亮是怎么做的？想抄一份 <code>rehype</code> 配置。',
     contentText: '请问代码块的行内高亮是怎么做的？想抄一份 rehype 配置。',
     isAdmin: false,
@@ -93,6 +100,7 @@ const store: MockComment[] = [
     name: 'KingDove',
     url: null,
     avatarHash: null,
+    defaultAvatar: '03.webp',
     contentHtml: '用的是 shiki，构建期把代码块渲染成带样式的 HTML，前端只负责展示。',
     contentText: '用的是 shiki，构建期把代码块渲染成带样式的 HTML，前端只负责展示。',
     isAdmin: true,
@@ -110,6 +118,7 @@ const store: MockComment[] = [
     name: '安比',
     url: null,
     avatarHash: null,
+    defaultAvatar: '06.webp',
     contentHtml: '收到，谢谢站长！<br>那我也去把博客从默认主题换掉。',
     contentText: '收到，谢谢站长！那我也去把博客从默认主题换掉。',
     isAdmin: false,
@@ -127,6 +136,7 @@ const store: MockComment[] = [
     name: '路人甲',
     url: null,
     avatarHash: null,
+    defaultAvatar: '11.webp',
     contentHtml: '路过留名，<del>顺便催更</del>。',
     contentText: '路过留名，顺便催更。',
     isAdmin: false,
@@ -264,6 +274,7 @@ const server = createServer(async (request, response) => {
       name,
       url: typeof body.url === 'string' && body.url ? body.url : null,
       avatarHash: null,
+      defaultAvatar: defaultAvatars[id % defaultAvatars.length] ?? null,
       contentHtml: toHtml(content),
       contentText: content,
       isAdmin: false,

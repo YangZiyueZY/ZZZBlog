@@ -32,6 +32,9 @@ ssl/
 # 本机视觉核对产物（截图 / CDP 探针脚本，只作调试痕迹，勿提交）
 artifacts/
 
+# 默认头像抓取脚本的临时目录（成功后自动删除）
+.tmp-default-avatars-*
+
 # Tool generated
 .astro/
 .zcode/

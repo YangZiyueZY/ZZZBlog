@@ -292,7 +292,7 @@ function handleKeydown(event: KeyboardEvent) {
         />
       </label>
       <label class="comment-field">
-        <span class="comment-field__label">邮箱 <small>选填，用于头像</small></span>
+        <span class="comment-field__label">邮箱 <small>选填，不填使用默认头像</small></span>
         <input
           v-model="email"
           type="email"

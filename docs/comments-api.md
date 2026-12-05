@@ -21,6 +21,7 @@ interface CommentDTO {
   name: string
   url: string | null
   avatarHash: string | null   // md5(lowercase(trim(email)))，绝不返回原始邮箱
+  defaultAvatar: string | null // 默认头像文件名（如 "07.webp"）；仅未设置自定义头像时有值
   contentHtml: string         // 服务端净化后的 HTML（仅允许白名单标签）
   contentText: string         // 纯文本，用于摘要 / meta
   isAdmin: boolean
@@ -74,6 +75,7 @@ Query：`post_slug`（必填）、`page`（默认 1）、`limit`（默认 10，1
 ```
 
 - `email` / `url` / `parentId` / `turnstileToken` 可选；`website` 为蜜罐，非空直接 400 且不入库。
+- 头像规则：**填了 `email`** 视为已设置自定义头像，前台用邮箱 MD5 取 Cravatar；**未填 `email`** 时，服务端从默认头像池（米游社绳网头像 11 张，见下文）随机取一张写入 `default_avatar`，之后随评论固定不变。已设置自定义头像的评论不受影响。
 - 命中 `ADMIN_EMAILS` 的评论自动 `is_admin = 1` 并直接 `approved`（不受审核限制）。
 - 成功 201：
 
@@ -93,6 +95,13 @@ Query：`post_slug`（必填）、`page`（默认 1）、`limit`（默认 10，1
 - `content`：trim 后 1~COMMENT_MAX_LENGTH（默认 2000）。
 - `postSlug`：`^[A-Za-z0-9._\/-]{1,120}$`。
 - `parentId`：正整数且属于同一 `postSlug`。
+
+#### 默认头像池
+
+- 来源：米游社帖子 [《【绝区零】绝区零绳网头像无水印版》](https://www.miyoushe.com/sr/article/56199085) 发帖人发布的 11 张图片，原图与抓取脚本见 `Blog/scripts/fetch-default-avatars.ts`。
+- 压缩文件：`Blog/public/img/comments/default-avatars/01.webp` ~ `11.webp`（256×256 WebP）。
+- Worker 只存文件名（`src/avatars.ts` 的 `DEFAULT_AVATAR_FILES`），前台按 `comments-config.json` 的 `defaultAvatarBaseUrl` 拼地址。
+- 回退：池为空 / 未配置时返回 `null`，前台显示昵称首字；图片 404 时 `CommentAvatar` 同样回落到首字。
 
 ### POST / DELETE /api/comments/:id/like
 请求头 `X-Comment-User` 必填（1~64 字符），否则 401 `missing_user`。

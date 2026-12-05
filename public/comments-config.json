@@ -1,5 +1,6 @@
 {
   "apiBaseUrl": "https://comments.ailian.kdns.fr",
   "viewsApiBaseUrl": "https://views.ailian.kdns.fr",
-  "avatarBaseUrl": "https://cravatar.cn/avatar/"
+  "avatarBaseUrl": "https://cravatar.cn/avatar/",
+  "defaultAvatarBaseUrl": "/img/comments/default-avatars/"
 }

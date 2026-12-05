@@ -18,7 +18,8 @@ public/
 │   │   └── banner.webp
 │   ├── friends/      # 友链图标
 │   ├── icons/        # 技术栈 / 品牌 / 站点入口图标（SVG 为主，品牌位图用 PNG）
-│   └── tools/        # 工具页 / 娱乐页的工具与游戏图标
+│   ├── tools/        # 工具页 / 娱乐页的工具与游戏图标
+│   └── comments/     # 评论默认头像（default-avatars/，由 scripts/fetch-default-avatars.ts 生成）
 ├── icon/             # UI 交互资源（返回、关闭、引用、加载动画等界面元素）
 ├── pwa-192.png / pwa-512.png / apple-touch-icon.png / favicon.ico   # PWA 与站点图标
 └── comments-config.json
@@ -32,6 +33,7 @@ public/
 | `img/friends/` | 友链头像/图标 | `src/data/about.ts` | `/img/friends/...` | ✅ |
 | `img/icons/` | 技术栈 / 构建部署 / 站点入口图标（SVG；品牌位图用 PNG） | `src/data/about.ts`、`src/data/site-links.ts`、`app/pages/ProfilePage.vue`、`app/pages/AboutPage.vue` | `/img/icons/...` | ✅ |
 | `img/tools/` | 工具 / 小游戏图标 | `src/data/tools.ts`（工具页）、`app/pages/EntertainmentPage.vue` | `/img/tools/...` | ✅ |
+| `img/comments/default-avatars/` | 评论默认头像（11 张 256×256 WebP） | `ZZZBlogComments/src/avatars.ts` 的文件名列表 → `CommentDTO.defaultAvatar` | `/img/comments/default-avatars/...` | ⚠️ 只由脚本生成，不要手改 |
 | `public/icon/` | UI 交互资源（`back.webp`、`close.webp`、`quote.webp`、`*-loading.gif` 等） | `src/styles/components.less`、`app/` 组件 | `/icon/...` | 仅替换，不新增分类 |
 | `assets/readme/` | README 演示图（**不参与站点构建**） | `README.md` | 相对路径 `assets/readme/...` | ✅ |
 
@@ -60,7 +62,9 @@ public/
 | 技术栈 / 构建部署 / 站点入口图标 | `public/img/icons/` | `/img/icons/<name>.svg`（品牌位图用 `.png`，如 `zenless-ui.png`） |
 | 工具 / 小游戏图标 | `public/img/tools/` | `/img/tools/<name>.webp`（工具页图标写在 `src/data/tools.ts` 的 `icon` 字段） |
 | UI 交互资源（返回、关闭、加载） | `public/icon/` | `/icon/<name>.webp`（样式或组件里引用） |
+| 评论默认头像 | `public/img/comments/default-avatars/` | 由 `pnpm avatars:fetch` 生成；前台按 `comments-config.json` 的 `defaultAvatarBaseUrl` 拼接 |
 | README 演示图 | `assets/readme/` | `<img src="assets/readme/<name>.webp" …>`（相对 README 的路径，不经过构建） |
+| 默认头像原图 | `assets/comments/default-avatars/source/` | `pnpm avatars:fetch` 的下载缓存 + `manifest.json`，不参与构建 |
 
 ## 4. 新增图片流程
 

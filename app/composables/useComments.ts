@@ -10,7 +10,9 @@ import {
   resolveCommentsRuntimeConfig,
   saveCommentIdentity,
   avatarUrl,
+  defaultAvatarUrl,
   DEFAULT_AVATAR_BASE,
+  DEFAULT_AVATAR_POOL_BASE,
   type CommentDTO,
   type CommentIdentity,
   type CommentSort,
@@ -34,6 +36,7 @@ export interface CommentsController {
   slug: string
   apiBase: Ref<string>
   avatarBase: Ref<string>
+  defaultAvatarBase: Ref<string>
   remote: Ref<CommentsRemoteConfig | null>
   comments: Ref<CommentDTO[]>
   total: Ref<number>
@@ -75,6 +78,7 @@ export interface UseCommentsOptions {
 export function useComments(options: UseCommentsOptions): CommentsController {
   const apiBase = ref('')
   const avatarBase = ref(DEFAULT_AVATAR_BASE)
+  const defaultAvatarBase = ref(DEFAULT_AVATAR_POOL_BASE)
   const remote = ref<CommentsRemoteConfig | null>(null)
   const comments = ref<CommentDTO[]>([])
   const total = ref(0)
@@ -124,7 +128,10 @@ export function useComments(options: UseCommentsOptions): CommentsController {
     return walk(comments.value)
   }
 
-  const commentAvatar = (comment: CommentDTO) => avatarUrl(comment.avatarHash, avatarBase.value)
+  // 优先级：用户邮箱对应的自定义头像（Cravatar）> Worker 分配的默认头像 > 昵称首字
+  const commentAvatar = (comment: CommentDTO) =>
+    avatarUrl(comment.avatarHash, avatarBase.value) ??
+    defaultAvatarUrl(comment.defaultAvatar, defaultAvatarBase.value)
 
   const load = async (nextPage = page.value) => {
     if (!api) return
@@ -229,6 +236,7 @@ export function useComments(options: UseCommentsOptions): CommentsController {
     const runtime = await resolveCommentsRuntimeConfig()
     apiBase.value = runtime.apiBaseUrl
     avatarBase.value = runtime.avatarBaseUrl
+    defaultAvatarBase.value = runtime.defaultAvatarBaseUrl
 
     if (!runtime.apiBaseUrl) {
       unsupported.value = true
@@ -252,6 +260,7 @@ export function useComments(options: UseCommentsOptions): CommentsController {
     slug: options.slug,
     apiBase,
     avatarBase,
+    defaultAvatarBase,
     remote,
     comments,
     total,

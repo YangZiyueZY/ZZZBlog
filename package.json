@@ -16,6 +16,7 @@
     "content": "tsx scripts/build-content.ts",
     "postbuild": "tsx scripts/postbuild.ts",
     "comments:mock": "tsx scripts/comments-mock.ts",
+    "avatars:fetch": "tsx scripts/fetch-default-avatars.ts",
     "lint": "eslint ."
   },
   "dependencies": {
