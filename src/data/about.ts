@@ -79,7 +79,7 @@ export const aboutInfo: AboutGroup[] = [
                 item: [
                     {
                         title: 'Paper2Galgame',
-                        url: 'https://paper2gal.com',
+                        url: 'https://paper2gal.top',
                         icon: '/img/friends/paper2gal.png',
                         description: 'AI 驱动的论文学习工具：把学术论文转化为互动视觉小说，上传 PDF 即可与动漫搭档对话，让研读文献更有代入感。'
                     },
