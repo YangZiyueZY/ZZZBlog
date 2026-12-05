@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { useHead } from '@unhead/vue'
+import AppBackground from './components/AppBackground.vue'
 import { siteConfig } from '../src/config/site'
 
 useHead({
@@ -52,6 +53,11 @@ onMounted(() => {
   <!-- 站点唯一滚动容器：固定高度 + 内部滚动，让文档本身不滚动，
        移动浏览器因此不会收起地址栏（详见 src/styles/main.less 与 app/lib/scroll.ts） -->
   <div id="app-scroll" class="app-scroll" tabindex="-1">
+    <!-- 背景层挂在这里而不是 DefaultLayout 里：RouterView 带 :key="$route.path"，
+         每次切页都会重建页面组件；背景若在布局内，就会连同 .slide-container 一起重建，
+         100s 的 slide 动画每次从 0% 重来（大字位置突然跳走），重建本身也要重绘这块超大合成层。
+         放在 RouterView 之外，整个会话只挂载一次，动画相位与合成层都保持连续。 -->
+    <AppBackground />
     <RouterView :key="$route.path" />
   </div>
 </template>

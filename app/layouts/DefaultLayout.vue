@@ -2,7 +2,6 @@
 import { computed } from 'vue'
 import { useHead } from '@unhead/vue'
 import { useRoute } from 'vue-router'
-import AppBackground from '../components/AppBackground.vue'
 import AppHeader from '../components/AppHeader.vue'
 import AppFooter from '../components/AppFooter.vue'
 import SearchBox from '../components/SearchBox.vue'
@@ -93,7 +92,8 @@ useHead({
 
 <template>
   <div :style="iconVars">
-    <AppBackground />
+    <!-- 背景层已上提到 App.vue（挂在 #app-scroll 下、RouterView 之外），
+         避免每次切页重建导致 slide 动画从 0% 重来 -->
     <AppHeader v-if="!hideHeader" />
     <div
       class="page-shell relative w-full min-h-[100vh] overflow-hidden"
