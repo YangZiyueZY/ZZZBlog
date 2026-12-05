@@ -109,6 +109,12 @@
   }
 
   li {
+    /* 高亮胶囊是纯装饰层：它比 li 更大、还带 scale 动画，会盖住相邻项边缘，
+       不加 pointer-events: none 时点相邻页签「没反应」（见 2026-12-05 修复记录） */
+    .bg {
+      pointer-events: none;
+    }
+
     /* 触摸目标撑满整颗胶囊（平板竖屏 768~1023px 时裸文字点击区仅约 32×19px） */
     a {
       display: flex;
@@ -2417,8 +2423,10 @@
     z-index: 1;
   }
 
-  /* 高亮胶囊：默认透明，仅激活态点亮（与 .nav-pc 一致） */
+  /* 高亮胶囊：默认透明，仅激活态点亮（与 .nav-pc 一致）；
+     同样必须 pointer-events: none，避免盖住相邻页签的点击区 */
   .bg {
+    pointer-events: none;
     position: absolute;
     top: 50%;
     left: 50%;
