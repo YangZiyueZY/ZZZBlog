@@ -3,6 +3,7 @@ import { defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import DefaultLayout from '../layouts/DefaultLayout.vue'
 import EntTabs from '../components/EntTabs.vue'
+import GameIcon from '../components/GameIcon.vue'
 import type { EntertainmentTabKey } from '../constants/nav'
 import { loadNews } from '../lib/gamenews'
 import { siteConfig, withBase } from '../../src/config/site'
@@ -71,7 +72,7 @@ interface GameEntry {
   /** 原作（原作者 + GitHub 主页） */
   author: string
   authorUrl: string
-  meta: Array<{ label: string; value: string }>
+  meta: Array<{ label: string; value: string; icon?: 'grid' | 'monitor' | 'users' }>
 }
 
 /** 外链统一在新标签页打开（ZButton 渲染为 <button>，不能直接带 href） */
@@ -92,9 +93,9 @@ const games: GameEntry[] = [
     author: 'YangZiyueZY',
     authorUrl: 'https://github.com/YangZiyueZY',
     meta: [
-      { label: '类型', value: '齿轮解谜' },
-      { label: '平台', value: '浏览器' },
-      { label: '性质', value: '同人 · 开源' },
+      { label: '类型', value: '齿轮解谜', icon: 'grid' },
+      { label: '平台', value: '浏览器', icon: 'monitor' },
+      { label: '性质', value: '同人 · 开源', icon: 'users' },
     ],
   },
   {
@@ -109,9 +110,9 @@ const games: GameEntry[] = [
     author: 'shakenetwork（刹客网络）',
     authorUrl: 'https://github.com/shakenetwork',
     meta: [
-      { label: '类型', value: '圆球对战' },
-      { label: '平台', value: '浏览器' },
-      { label: '性质', value: '同人 · 开源' },
+      { label: '类型', value: '圆球对战', icon: 'grid' },
+      { label: '平台', value: '浏览器', icon: 'monitor' },
+      { label: '性质', value: '同人 · 开源', icon: 'users' },
     ],
   },
 ]
@@ -136,27 +137,41 @@ const games: GameEntry[] = [
         role="tabpanel"
         aria-labelledby="ent-tab-games"
       >
-        <article v-for="(item, index) in games" :key="item.key" class="gf-card">
-          <ZPattern type="squares" class="gf-pattern" aria-hidden="true" />
+        <article v-for="item in games" :key="item.key" class="gf-card">
+          <div class="gf-cover">
+            <ZPattern type="stripes" class="gf-texture" aria-hidden="true" />
+            <span class="gf-shards" aria-hidden="true"></span>
+            <span class="gf-glow" aria-hidden="true"></span>
+            <img
+              class="gf-art"
+              :src="withBase(item.icon)"
+              :alt="`${item.title} 图标`"
+              loading="lazy"
+              decoding="async"
+            />
+            <span class="gf-veil" aria-hidden="true"></span>
 
-          <div class="gf-main">
-            <div class="gf-topline">
+            <ZTag size="small" class="gf-status">
+              <span class="gf-status-text">可在线游玩</span>
+            </ZTag>
+
+            <div class="gf-cover-copy">
               <span class="gf-kicker">
-                <span class="gf-kicker-mark" aria-hidden="true">//</span>FEATURED GAME {{ String(index + 1).padStart(2, '0') }}
+                <span class="gf-kicker-mark" aria-hidden="true">//</span>FEATURED GAME
               </span>
-              <ZTag size="small" class="gf-status">
-                <span class="gf-status-text">可在线游玩</span>
-              </ZTag>
+              <h2 class="gf-title">{{ item.title }}</h2>
+              <p class="gf-sub">{{ item.subtitle }}</p>
             </div>
+          </div>
 
-            <h2 class="gf-title">{{ item.title }}</h2>
-            <p class="gf-sub">{{ item.subtitle }}</p>
+          <div class="gf-body">
             <p class="gf-desc">{{ item.description }}</p>
 
             <ul class="gf-meta" aria-label="游戏信息">
               <li v-for="meta in item.meta" :key="meta.label">
-                <ZTag size="small" class="gf-tag">
-                  <span class="gf-tag-key">{{ meta.label }}</span>
+                <ZTag size="small" class="gf-tag" :title="meta.label">
+                  <GameIcon v-if="meta.icon" :name="meta.icon" class="gf-tag-icon" />
+                  <span class="gf-sr">{{ meta.label }}</span>
                   <span class="gf-tag-value">{{ meta.value }}</span>
                 </ZTag>
               </li>
@@ -183,15 +198,9 @@ const games: GameEntry[] = [
                 <ZIcon name="arrow-right" class="gf-action-icon" />
                 查看源码
               </ZLink>
+              <span class="gf-code" aria-hidden="true">{{ item.code }}</span>
             </div>
           </div>
-
-          <figure class="gf-visual">
-            <ZPattern type="stripes" class="gf-visual-pattern" aria-hidden="true" />
-            <span class="gf-index" aria-hidden="true">{{ String(index + 1).padStart(2, '0') }}</span>
-            <img :src="withBase(item.icon)" :alt="`${item.title} 图标`" loading="lazy" decoding="async" />
-            <figcaption class="gf-visual-tag">{{ item.code }}</figcaption>
-          </figure>
         </article>
       </section>
 

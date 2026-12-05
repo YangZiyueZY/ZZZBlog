@@ -1,103 +1,179 @@
 /* =========================================================
-   娱乐页「游戏」页签：zenless-ui 组件化的游戏卡
-   - 结构与配色沿用站点：酸性黄 + 信号绿 + 斜切角 + 深色面板
-   - 组件：ZPattern（底纹）/ ZTag（信息 chips）/ ZButton（开始游戏）/ ZLink（源码、原作）
+   娱乐页「游戏」页签：封面卡（竖版）
+   - 与工具页的「工具格」卡是两套构图：
+     工具卡 = 横向紧凑卡（小图标 + 文案 + 操作行，一行放两张）
+     游戏卡 = 竖版封面卡（大立绘铺满上半部 + 标题压字，两张并排）
+   - 不出现任何装饰性序号；游戏代号（GEAR HANOI 等）保留在操作行右端
+   - 动效：卡片悬浮上浮 / 立绘微抬 / 封面提亮 / 按钮与链接箭头位移
    - 类名统一 gf-* 前缀，避免与二游资讯的 .game-* 样式互相污染
    ========================================================= */
 
 .gf-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  /* 宽屏两张并排；窄屏自动落成单列 */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
   gap: 1.2rem;
   margin-top: 2rem;
 }
 
+/* ---------- 卡壳 ---------- */
+
 .gf-card {
+  /* 边角语言：左上 + 右下双切角（工具卡只有右上单切角，两者同源不同角） */
+  --gf-notch-a: 1rem;
+  --gf-notch-b: 1.8rem;
+  --gf-line: #2b2b2b;
+
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 17rem;
-  gap: clamp(1.2rem, 3vw, 2.4rem);
-  padding: clamp(1.3rem, 2.4vw, 2.1rem);
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   isolation: isolate;
+  border: 1px solid var(--gf-line);
+  /* clip-path 会把切角处的 border 一起裁掉，两个角各用一块见方的渐变补出 1px 斜边 */
+  /* 两条斜边线：渐变方向必须垂直于切边（两个切边都落在 ↗ 这条对角线上，所以都用 to bottom right）；
+     线宽画 2px，clip-path 正好吃掉外侧 1px，剩内侧 1px 可见 */
   background:
-    radial-gradient(120% 130% at 100% 0%, rgba(241, 216, 1, 0.08), transparent 58%),
-    linear-gradient(165deg, #141414, #080808 72%);
-  border: 1px solid #2b2b2b;
-  border-left: 3px solid #f1d801;
-  clip-path: polygon(0 0, calc(100% - 2rem) 0, 100% 2rem, 100% 100%, 0 100%);
-  transition: border-left-color 0.2s ease;
+    /* 右下切边线画在卡壳上（这一段的 children 是透明的，能透出来）；
+       左上的那条必须画在 .gf-cover 上——封面是不透明背景，会盖住卡壳的角落 */
+    linear-gradient(to bottom right, transparent calc(50% - 1px), var(--gf-line) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) bottom right / var(--gf-notch-b) var(--gf-notch-b) no-repeat,
+    linear-gradient(180deg, #111111 0%, #090909 62%);
+  clip-path: polygon(
+    var(--gf-notch-a) 0,
+    100% 0,
+    100% calc(100% - var(--gf-notch-b)),
+    calc(100% - var(--gf-notch-b)) 100%,
+    0 100%,
+    0 var(--gf-notch-a)
+  );
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
 }
 
-.gf-card:hover {
-  border-left-color: #ffe94a;
+.gf-card:hover,
+.gf-card:focus-within {
+  transform: translateY(-4px);
+  border-color: #3d3d3d;
+  --gf-line: #3d3d3d;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55);
 }
 
-/* ZPattern 铺底：极淡的棋盘格，只在左上角显影 */
-.gf-pattern {
+/* ---------- 封面：大立绘居中铺底，标题压在底部 ---------- */
+
+.gf-cover {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  min-height: 11rem;
+  overflow: hidden;
+  background:
+    /* 左上切边线（见 .gf-card 注释：封面不透明，左上那条必须画在这里） */
+    linear-gradient(to bottom right, transparent calc(50% - 1px), var(--gf-line) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) top left / var(--gf-notch-a) var(--gf-notch-a) no-repeat,
+    radial-gradient(72% 82% at 50% 92%, rgba(241, 216, 1, 0.2), rgba(241, 216, 1, 0) 68%),
+    linear-gradient(180deg, #191919, #0d0d0d);
+  border-bottom: 1px solid #232323;
+}
+
+/* 封边处的灰色碎片：照着参考图的斜切多边形，只在边缘露一点点 */
+.gf-shards {
+  position: absolute;
+  inset: -10% -6%;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.gf-shards::before,
+.gf-shards::after {
+  content: '';
+  position: absolute;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0));
+}
+
+.gf-shards::before {
+  top: -1.5rem;
+  right: 7%;
+  width: 4.6rem;
+  height: 8.5rem;
+  transform: rotate(26deg) skewY(-8deg);
+}
+
+.gf-shards::after {
+  bottom: -2.5rem;
+  left: 5%;
+  width: 3.4rem;
+  height: 9rem;
+  opacity: 0.7;
+  transform: rotate(20deg);
+  background: linear-gradient(215deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0));
+}
+
+/* 极淡斜纹：只在封面，用来压住大面积的纯色 */
+.gf-texture {
   position: absolute;
   inset: 0;
   z-index: 0;
-  opacity: 0.3;
+  opacity: 0.5;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(135deg, rgba(0, 0, 0, 0.9), transparent 64%);
-  mask-image: linear-gradient(135deg, rgba(0, 0, 0, 0.9), transparent 64%);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9), transparent 78%);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9), transparent 78%);
 }
 
-.gf-index {
+.gf-glow {
   position: absolute;
-  right: -0.5rem;
-  bottom: -1.6rem;
+  left: 50%;
+  bottom: -6rem;
   z-index: 0;
-  color: rgba(241, 216, 1, 0.12);
-  font-size: 6.5rem;
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.08em;
+  width: 16rem;
+  height: 16rem;
+  background: radial-gradient(circle, rgba(241, 216, 1, 0.22), transparent 66%);
+  transform: translateX(-50%);
   pointer-events: none;
 }
 
-.gf-main,
-.gf-visual {
-  position: relative;
+/* 立绘：居中、略微放大并压到封面下缘之外，像「站在」封面上 */
+.gf-art {
+  position: absolute;
+  left: 50%;
+  bottom: -7%;
   z-index: 1;
+  height: 112%;
+  width: auto;
+  max-width: 74%;
+  object-fit: contain;
+  filter: drop-shadow(0 22px 40px rgba(0, 0, 0, 0.72));
+  transition: transform 0.34s ease;
 }
 
-.gf-main {
-  min-width: 0;
+.gf-card:hover .gf-art,
+.gf-card:focus-within .gf-art {
+  transform: translateX(-50%) translateY(-8px) scale(1.03);
 }
 
-/* ---------- 顶部：编号 + 在线状态 ---------- */
-
-.gf-topline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem 0.9rem;
-}
-
-.gf-kicker {
-  color: #f1d801;
-  font-size: 0.66rem;
-  font-weight: bold;
-  letter-spacing: 0.32em;
-}
-
-.gf-kicker-mark {
-  margin-right: 0.45rem;
-  color: #6bbd00;
-  letter-spacing: -0.1em;
+/* 上下暗场：上方压住 tags，下方把标题托起来并接到信息区 */
+.gf-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background:
+    linear-gradient(180deg, rgba(8, 8, 8, 0.55) 0%, rgba(8, 8, 8, 0) 32%, rgba(8, 8, 8, 0.1) 52%, rgba(9, 9, 9, 0.94) 100%),
+    linear-gradient(90deg, rgba(8, 8, 8, 0.6) 0%, rgba(8, 8, 8, 0) 42%);
+  pointer-events: none;
 }
 
 .gf-status.z-tag {
+  position: absolute;
+  top: 0.85rem;
+  left: 0.9rem;
+  z-index: 3;
   height: 1.6rem;
   padding: 0 0.7rem;
   color: #b9d98a;
   font-size: 0.62rem;
   letter-spacing: 0.06em;
-  background: rgba(107, 189, 0, 0.08);
+  background: rgba(10, 10, 10, 0.72);
   border: 1px solid rgba(107, 189, 0, 0.32);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
 }
 
 .gf-status-text {
@@ -115,60 +191,125 @@
   box-shadow: 0 0 0 3px rgba(107, 189, 0, 0.14);
 }
 
-/* ---------- 文案 ---------- */
+.gf-cover-copy {
+  position: absolute;
+  right: 1.1rem;
+  bottom: 0.95rem;
+  left: 1.1rem;
+  z-index: 3;
+  min-width: 0;
+}
+
+.gf-kicker {
+  display: block;
+  color: #f1d801;
+  font-size: 0.6rem;
+  font-weight: bold;
+  letter-spacing: 0.28em;
+}
+
+.gf-kicker-mark {
+  margin-right: 0.35rem;
+  color: #6bbd00;
+  letter-spacing: -0.1em;
+}
 
 .gf-title {
-  margin: 0.7rem 0 0;
+  margin: 0.35rem 0 0;
   color: #fff;
-  font-size: clamp(2rem, 3.4vw, 2.85rem);
+  font-size: clamp(1.55rem, 2.4vw, 2.05rem);
   font-style: italic;
   font-weight: 900;
-  line-height: 1.04;
+  line-height: 1.08;
   text-shadow: var(--text-shadow-black);
 }
 
+/* 副标题：酸性黄斜体，左侧一枚斜切小标（用几何块代替手绘笔触，锐利、可复现） */
 .gf-sub {
-  margin: 0.5rem 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  margin: 0.32rem 0 0;
   color: #f1d801;
-  font-size: 0.92rem;
+  font-size: 0.82rem;
   font-style: italic;
   font-weight: bold;
   letter-spacing: 0.02em;
+  text-shadow: var(--text-shadow-black);
+}
+
+.gf-sub::before {
+  content: '';
+  flex: 0 0 auto;
+  width: 0.55rem;
+  height: 0.8rem;
+  background: linear-gradient(160deg, #f1d801 0%, #6bbd00 100%);
+  border-radius: 1px;
+  transform: skewX(-24deg);
+  box-shadow: 0 0 12px rgba(241, 216, 1, 0.22);
+}
+
+/* 只给读屏用的隐藏文字（chips 里去掉可见的「类型 / 平台 / 性质」后仍保留语义） */
+.gf-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- 信息区 ---------- */
+
+.gf-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 1.1rem 1.2rem 1.2rem;
 }
 
 .gf-desc {
-  max-width: 36rem;
-  margin: 0.9rem 0 0;
+  margin: 0;
   color: #cfcac2;
-  font-size: 0.88rem;
-  line-height: 1.8;
+  font-size: 0.85rem;
+  line-height: 1.75;
 }
-
-/* ---------- 信息 chips：类型 / 平台 / 性质 / 原作 ---------- */
 
 .gf-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 1.35rem 0 0;
+  gap: 0.4rem;
+  margin: 0.9rem 0 0;
   padding: 0;
   list-style: none;
 }
 
 .gf-tag.z-tag {
-  height: 1.9rem;
-  padding: 0 0.7rem;
+  height: 1.75rem;
+  padding: 0 0.6rem;
   color: #cfcac2;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   background: #0b0b0b;
   border: 1px solid #2b2b2b;
   border-radius: 0.35rem;
 }
 
+/* chip 前导图标（grid / monitor / users），颜色跟着 chip 的文字色走 */
+.gf-icon {
+  flex: 0 0 auto;
+  display: block;
+}
+
+.gf-tag-icon {
+  margin-right: 0.4rem;
+  color: #9a9a9a;
+}
+
 .gf-tag-key {
-  margin-right: 0.45rem;
+  margin-right: 0.4rem;
   color: #6f6f6f;
-  font-size: 0.66rem;
+  font-size: 0.62rem;
   letter-spacing: 0.12em;
 }
 
@@ -185,26 +326,28 @@
 
 .gf-author.z-link {
   color: #f1d801;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-style: italic;
   font-weight: bold;
   letter-spacing: 0.01em;
+  transition: color 0.18s ease;
 }
 
 .gf-author.z-link:hover {
   color: #6bbd00;
 }
 
-/* ---------- 操作：开始游戏（ZButton）+ 查看源码（ZLink） ---------- */
-
+/* 操作行贴住卡片底部 */
 .gf-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.8rem;
-  margin: 1.55rem 0 0;
+  margin: auto 0 0;
+  padding-top: 1.1rem;
 }
 
+/* 主操作：组件库的 physical 按钮（酸性黄），斜体粗黑 + 箭头 */
 .gf-play.z-button {
   box-sizing: border-box;
   height: 3rem;
@@ -230,6 +373,7 @@
   margin-left: 0.5rem;
 }
 
+/* 次操作：胶囊描边的 ZLink，箭头在前 */
 .gf-repo.z-link {
   box-sizing: border-box;
   height: 3rem;
@@ -255,6 +399,17 @@
   border-color: #f1d801;
 }
 
+/* 游戏代号：等宽小字，贴在操作行右端（不是序号，是作品代号） */
+.gf-code {
+  margin-left: auto;
+  color: #6bbd00;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.58rem;
+  font-weight: bold;
+  letter-spacing: 0.24em;
+  white-space: nowrap;
+}
+
 .gf-play.z-button:focus-visible,
 .gf-repo.z-link:focus-visible,
 .gf-author.z-link:focus-visible {
@@ -262,104 +417,92 @@
   outline-offset: 3px;
 }
 
-/* ---------- 右侧视觉框 ---------- */
+/* ---------- 平板 ---------- */
 
-.gf-visual {
-  display: grid;
-  place-items: center;
-  align-self: stretch;
-  margin: 0;
-  padding: 1.4rem;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 50% 44%, rgba(241, 216, 1, 0.2), rgba(241, 216, 1, 0) 64%),
-    #0a0a0a;
-  border: 1px solid #2e2e2e;
-  clip-path: polygon(0 1.6rem, 1.6rem 0, 100% 0, 100% 100%, 0 100%);
+@media (max-width: 1023px) {
+  .gf-cover {
+    aspect-ratio: 16 / 9;
+    min-height: 10rem;
+  }
+
+  .gf-art {
+    max-width: 66%;
+  }
+
+  .gf-title {
+    font-size: clamp(1.45rem, 3.6vw, 1.85rem);
+  }
 }
 
-.gf-visual-pattern {
-  position: absolute;
-  inset: 0;
-  opacity: 0.45;
-  pointer-events: none;
-  -webkit-mask-image: radial-gradient(circle at 50% 44%, rgba(0, 0, 0, 0.95), transparent 72%);
-  mask-image: radial-gradient(circle at 50% 44%, rgba(0, 0, 0, 0.95), transparent 72%);
-}
-
-.gf-visual img {
-  position: relative;
-  z-index: 1;
-  width: min(10rem, 100%);
-  height: auto;
-  filter: drop-shadow(0 14px 30px rgba(0, 0, 0, 0.55));
-}
-
-.gf-visual-tag {
-  position: absolute;
-  bottom: 0.8rem;
-  left: 0.9rem;
-  z-index: 1;
-  color: #6bbd00;
-  font-size: 0.56rem;
-  font-weight: bold;
-  letter-spacing: 0.24em;
-}
+/* ---------- 移动端 ---------- */
 
 @media (max-width: 767px) {
   .gf-list {
     gap: 1rem;
-    margin-top: 1.3rem;
+    margin-top: 1.5rem;
   }
 
   .gf-card {
-    grid-template-columns: 1fr;
-    gap: 1rem;
-    padding: 1.15rem;
-    clip-path: polygon(0 0, calc(100% - 1.2rem) 0, 100% 1.2rem, 100% 100%, 0 100%);
+    --gf-notch-a: 0.8rem;
+    --gf-notch-b: 1.4rem;
   }
 
-  .gf-visual {
-    order: -1;
-    min-height: 8.5rem;
-    padding: 1rem;
+  .gf-cover {
+    aspect-ratio: 4 / 3;
+    min-height: 10.5rem;
   }
 
-  .gf-visual img {
-    width: 6.4rem;
+  .gf-art {
+    max-width: 68%;
   }
 
-  .gf-index {
-    right: -0.4rem;
-    bottom: -1.2rem;
-    font-size: 5rem;
+  .gf-cover-copy {
+    right: 1rem;
+    bottom: 0.85rem;
+    left: 1rem;
   }
 
   .gf-title {
-    font-size: 1.85rem;
+    font-size: 1.5rem;
+  }
+
+  .gf-body {
+    padding: 1rem 1.1rem 1.1rem;
   }
 
   .gf-desc {
-    font-size: 0.84rem;
-  }
-
-  .gf-meta {
-    gap: 0.4rem;
-    margin-top: 1.1rem;
-  }
-
-  .gf-tag.z-tag {
-    font-size: 0.66rem;
+    font-size: 0.83rem;
   }
 
   .gf-actions {
     gap: 0.55rem;
-    margin-top: 1.2rem;
+    padding-top: 1rem;
   }
 
   .gf-play.z-button,
   .gf-repo.z-link {
-    flex: 1 1 9rem;
+    flex: 1 1 8rem;
     justify-content: center;
+  }
+}
+
+/* ---------- 动效偏好 ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .gf-card,
+  .gf-art,
+  .gf-play.z-button,
+  .gf-repo.z-link {
+    transition: none;
+  }
+
+  .gf-card:hover,
+  .gf-card:focus-within {
+    transform: none;
+  }
+
+  .gf-card:hover .gf-art,
+  .gf-card:focus-within .gf-art {
+    transform: translateX(-50%);
   }
 }
