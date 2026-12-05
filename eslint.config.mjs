@@ -5,7 +5,8 @@ import pluginVue from 'eslint-plugin-vue'
 import vueParser from 'vue-eslint-parser'
 
 export default [
-    { ignores: ['dist/**', 'node_modules/**', '.content/**', '.vite-ssg-temp/**', '.agents/**', '.astro/**', 'public/**', 'demo/**', 'docs/**'] },
+    // artifacts/ 是本机视觉核对产物（截图 + CDP 探针脚本），已 gitignore，不参与 lint
+    { ignores: ['dist/**', 'node_modules/**', '.content/**', '.vite-ssg-temp/**', '.agents/**', '.astro/**', 'public/**', 'demo/**', 'docs/**', 'artifacts/**'] },
     js.configs.recommended,
     ...tseslint.configs.recommended,
     ...pluginVue.configs['flat/essential'],

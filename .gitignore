@@ -29,6 +29,9 @@ ssl/
 # Firebase CLI 本地缓存（部署产物索引，勿提交）
 .firebase/
 
+# 本机视觉核对产物（截图 / CDP 探针脚本，只作调试痕迹，勿提交）
+artifacts/
+
 # Tool generated
 .astro/
 .zcode/
