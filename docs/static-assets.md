@@ -18,7 +18,7 @@ public/
 │   │   └── banner.webp
 │   ├── friends/      # 友链图标
 │   ├── icons/        # 技术栈 / 品牌 / 站点入口图标（SVG 为主，品牌位图用 PNG）
-│   └── tools/        # 娱乐页 / 更多页的工具与游戏图标
+│   └── tools/        # 工具页 / 娱乐页的工具与游戏图标
 ├── icon/             # UI 交互资源（返回、关闭、引用、加载动画等界面元素）
 ├── pwa-192.png / pwa-512.png / apple-touch-icon.png / favicon.ico   # PWA 与站点图标
 └── comments-config.json
@@ -31,7 +31,7 @@ public/
 | `img/profile/` | 个人主页横幅、徽章、CG | `scripts/build-content.ts` 构建期扫描 → `ProfilePage.vue` | `/img/profile/...` | ✅ 有数量上限（每子目录 6 张） |
 | `img/friends/` | 友链头像/图标 | `src/data/about.ts` | `/img/friends/...` | ✅ |
 | `img/icons/` | 技术栈 / 构建部署 / 站点入口图标（SVG；品牌位图用 PNG） | `src/data/about.ts`、`src/data/site-links.ts`、`app/pages/ProfilePage.vue`、`app/pages/AboutPage.vue` | `/img/icons/...` | ✅ |
-| `img/tools/` | 工具 / 小游戏图标 | `app/pages/AboutPage.vue`、`app/pages/EntertainmentPage.vue` | `/img/tools/...` | ✅ |
+| `img/tools/` | 工具 / 小游戏图标 | `src/data/tools.ts`（工具页）、`app/pages/EntertainmentPage.vue` | `/img/tools/...` | ✅ |
 | `public/icon/` | UI 交互资源（`back.webp`、`close.webp`、`quote.webp`、`*-loading.gif` 等） | `src/styles/components.less`、`app/` 组件 | `/icon/...` | 仅替换，不新增分类 |
 | `assets/readme/` | README 演示图（**不参与站点构建**） | `README.md` | 相对路径 `assets/readme/...` | ✅ |
 
@@ -58,7 +58,7 @@ public/
 | 个人主页横幅 / 徽章 / CG | `public/img/profile/`、`profile/badges/`、`profile/cg/` | 构建期扫描后自动生成 `/img/profile/...`，**不要手写引用** |
 | 友链图标 | `public/img/friends/` | `/img/friends/<name>.png` |
 | 技术栈 / 构建部署 / 站点入口图标 | `public/img/icons/` | `/img/icons/<name>.svg`（品牌位图用 `.png`，如 `zenless-ui.png`） |
-| 工具 / 小游戏图标 | `public/img/tools/` | `/img/tools/<name>.webp` |
+| 工具 / 小游戏图标 | `public/img/tools/` | `/img/tools/<name>.webp`（工具页图标写在 `src/data/tools.ts` 的 `icon` 字段） |
 | UI 交互资源（返回、关闭、加载） | `public/icon/` | `/icon/<name>.webp`（样式或组件里引用） |
 | README 演示图 | `assets/readme/` | `<img src="assets/readme/<name>.webp" …>`（相对 README 的路径，不经过构建） |
 

@@ -26,8 +26,9 @@ v2 使用 **Vue 3 + Vite + vite-ssg** 构建：页面在构建期预渲染为静
 | --- | --- |
 | `/article/` | 文章瀑布流列表，封面懒加载 + 加载动画，可按分类筛选 |
 | `/article/:id/` | 文章详情：目录联动、阅读进度、图片预览、代码复制、上下篇、评论区 |
+| `/tools/` | 工具：实用工具 / AI 工具 / 二游工具 三个分类页签，展陈式工具条目带作者与开源仓库元信息 |
 | `/entertainment/` | 娱乐：「游戏」与「二游资讯」两个标签页 |
-| `/about/` | 更多：友链、工具 |
+| `/about/` | 更多：友链 |
 | `/profile/` | 个人主页：名片横幅、项目、徽章、画廊；「关于」页签为技术栈 / 构建与部署 / 站点入口 |
 | 独立后台 | <https://admin.sumuxi.cfd/>：评论审核 / 浏览统计（Cloudflare Pages，不收录） |
 | `/404/` | 未找到 |
@@ -63,6 +64,13 @@ v2 使用 **Vue 3 + Vite + vite-ssg** 构建：页面在构建期预渲染为静
 - 图片图床可切换：哔33 CDN（默认）/ jsd.onmicrosoft.cn / jsdmirror.com / jsdmirror.cn / 直连 GitHub，选择保存在 `localStorage`；下拉用 zenless-ui 的 `ZDropdown` + `ZButton`（hollow）+ `ZDropdownItem`
 - 卡片使用瀑布流布局，长短卡片不再互相留白
 - 「游戏」页签的两张游戏卡用 zenless-ui 重写：`ZPattern` 底纹、`ZTag` 信息 chips（类型 / 平台 / 性质 / 原作）、`ZButton` 开始游戏、`ZLink` 查看源码与原作者主页
+
+### 工具页
+
+- 顶部导航新增「工具」（`/tools/`），工具从「更多」页独立成页；「更多」现在只保留友链
+- 三个分类页签（实用工具 / AI 工具 / 二游工具）用 roving tabindex：方向键 / Home / End 切换，`?tab=ai` 可深链；首屏固定按「实用工具」预渲染，挂载后再按 query 切换，避免 SSG 与 hydration 属性不一致
+- 卡片元数据集中在 `src/data/tools.ts`（类型 `src/types/tool.ts`）：名称、描述、外链、图标、作者 / 作者主页、开源仓库；没有可靠依据的字段留空，卡片显示「待补充」且不可点击。`iconPixel` 标记小尺寸位图（如 32×32 favicon），按整数倍放大并保持像素清晰
+- 版式为「索引式分类条 + 横向展陈条目」：分类条只留编号 / 名称 / 数量与一条黄色游标，条目是左图标展板、中文案与元数据、右主操作的展陈带；组件只用 zenless-ui 的 `ZLink` / `ZIcon`，样式独立在 `src/styles/tools.less`，由该页 `<style>` 引入，不污染公共的 `components.less`
 
 ### 站点工程
 
@@ -193,6 +201,7 @@ export const siteConfig = {
 | --- | --- | --- |
 | 二游资讯 / 游戏卡片 | [GameNewsPull](https://github.com/YangZiyueZY/GameNewsPull) 静态 API | 客户端按需拉取，多镜像回退 + 18 小时本地缓存（localStorage，键 `zzzblog:gamenews:v6`，缺字段的旧缓存会被判废重拉） |
 | 项目卡片元信息 | 各仓库 GitHub API | `scripts/fetch-projects.ts` 构建时拉取，写入 `src/data/projects.remote.json` |
+| 工具卡片元数据 | 手工维护 | `src/data/tools.ts`；作者 / 开源仓库无可靠依据时留空，卡片显示「待补充」 |
 | 静态图片 | GameNewsPull 仓库图片 | 可在二游资讯页切换图床，默认 `cdn.bili33.top` |
 
 项目卡片同步说明：
@@ -213,12 +222,12 @@ export const siteConfig = {
 │   ├── constants/nav.ts      # 顶部导航与娱乐页签
 │   ├── layouts/              # DefaultLayout（SEO / 页头页脚 / 图标变量）
 │   ├── lib/                  # 内容、图床、滚动、GameNewsPull 数据层、评论 API 客户端
-│   ├── pages/                # 路由页面（文章 / 娱乐 / 更多 / 主页 / 404）
+│   ├── pages/                # 路由页面（文章 / 工具 / 娱乐 / 更多 / 主页 / 404）
 │   └── router/
 ├── src/
 │   ├── config/site.ts        # 站点集中配置
 │   ├── content/              # Markdown 文章与 zod schema
-│   ├── data/                 # 项目卡片静态数据与自动快照
+│   ├── data/                 # 项目 / 工具卡片静态数据与自动快照
 │   ├── styles/               # LESS 样式（Tailwind 管工具类）
 │   └── types/
 ├── scripts/                  # 内容构建、RSS、项目同步、PWA 图标、评论 mock

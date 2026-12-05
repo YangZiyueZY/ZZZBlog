@@ -5,33 +5,15 @@ import { siteConfig, withBase } from '../../src/config/site'
 
 const friendGroup = aboutInfo.find((group) => group.title === '友链')
 const friends = friendGroup?.item.flatMap((column) => column.item) ?? []
-
-const tools = [
-  {
-    title: '搞机工具箱 · WebADB',
-    description: '全安卓通用、免 ROOT 的网页版玩机工具箱，基于 WebADB 在浏览器中连接安卓设备。',
-    href: 'https://czjam.github.io/gjgjxweb/',
-    icon: '/img/tools/gjgjx.ico',
-    mono: 'ADB',
-  },
-  {
-    title: 'Fingerpoint Detector',
-    description: '让模型随手写几百个整数，识别 API 背后的大语言模型。',
-    href: 'https://lm.ikale.io/',
-    icon: '/img/tools/fingerpoint.webp',
-    mono: 'FP',
-  },
-]
-
 </script>
 
 <template>
-  <DefaultLayout :title="`更多 - ${siteConfig.blogName}`" :description="`${siteConfig.blogName} 的友链与常用工具`">
+  <DefaultLayout :title="`更多 - ${siteConfig.blogName}`" :description="`${siteConfig.blogName} 的友链`">
     <div class="more-page">
       <header class="more-hero">
         <span class="more-hero-en" aria-hidden="true">MORE</span>
         <h1>更多</h1>
-        <p>友链与常用工具。想交换友链，欢迎邮件联系。</p>
+        <p>本站收录的友链；想交换友链，欢迎邮件联系。</p>
       </header>
 
       <section class="more-section" aria-labelledby="more-friends">
@@ -51,30 +33,6 @@ const tools = [
             <span class="more-card-body">
               <strong>{{ friend.title }}</strong>
               <span>{{ friend.description }}</span>
-            </span>
-            <span class="more-card-arrow" aria-hidden="true">↗</span>
-          </a>
-        </div>
-      </section>
-
-      <section class="more-section" aria-labelledby="more-tools">
-        <h2 id="more-tools"><span class="more-section-mark" aria-hidden="true">//</span> 工具</h2>
-        <div class="more-grid card-backdrop">
-          <a
-            v-for="tool in tools"
-            :key="tool.title"
-            class="more-card"
-            :href="tool.href"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <span class="more-card-icon" :class="tool.icon ? 'more-card-icon--tool' : 'more-card-icon--mono'">
-              <img v-if="tool.icon" :src="withBase(tool.icon)" :alt="tool.title" loading="lazy" decoding="async" />
-              <template v-else>{{ tool.mono }}</template>
-            </span>
-            <span class="more-card-body">
-              <strong>{{ tool.title }}</strong>
-              <span>{{ tool.description }}</span>
             </span>
             <span class="more-card-arrow" aria-hidden="true">↗</span>
           </a>

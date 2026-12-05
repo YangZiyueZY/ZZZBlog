@@ -6,6 +6,7 @@ export interface NavItem {
 
 export const navList: NavItem[] = [
   { title: '文章', href: '/article/' },
+  { title: '工具', href: '/tools/' },
   { title: '娱乐', href: '/entertainment/' },
   { title: '更多', href: '/about/' },
 ]

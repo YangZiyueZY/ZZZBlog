@@ -70,6 +70,7 @@ const cgImages = profileImages.cg as string[]
             <button type="button" class="profile-more" data-role="more-toggle" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-more-menu">更多操作</button>
             <div id="profile-more-menu" class="profile-more-menu" role="menu" aria-label="更多操作">
               <a role="menuitem" :href="withBase('/article/')">文章列表</a>
+              <a role="menuitem" :href="withBase('/tools/')">工具</a>
               <a role="menuitem" :href="withBase('/about/')">更多</a>
               <a role="menuitem" :href="withBase('/rss.xml')">RSS 订阅</a>
               <button role="menuitem" type="button" data-role="share-copy">复制本页链接</button>

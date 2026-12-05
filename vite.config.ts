@@ -11,7 +11,7 @@ const contentRoutes: string[] = (() => {
   try {
     return JSON.parse(readFileSync(new URL('./.content/routes.json', import.meta.url), 'utf8'))
   } catch {
-    return ['/', '/article/', '/entertainment/', '/about/', '/profile/', '/404/']
+    return ['/', '/article/', '/tools/', '/entertainment/', '/about/', '/profile/', '/404/']
   }
 })()
 

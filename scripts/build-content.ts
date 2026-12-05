@@ -180,6 +180,7 @@ async function main() {
   const routes = [
     '/',
     '/article/',
+    '/tools/',
     '/entertainment/',
     '/about/',
     '/profile/',
