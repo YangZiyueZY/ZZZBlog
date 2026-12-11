@@ -10,6 +10,8 @@ interface ImportMetaEnv {
   readonly VITE_VIEWS_API?: string
   /** 头像服务地址（可选） */
   readonly VITE_COMMENTS_AVATAR?: string
+  /** Cos 画廊 API 基址（可选，默认 https://cos.ailian.kdns.fr；dev 走 vite 代理 /cos-api） */
+  readonly VITE_COS_API_BASE?: string
 }
 
 interface ImportMeta {

@@ -1,0 +1,383 @@
+/* =========================================================
+   Cos 画廊 · 单帖卡片（多图拼贴）
+   一个帖子一张卡，卡内铺开该帖子的全部图片：
+     1 张 → 整宽 3:4；2 张 → 两列 3:4；≥3 张 → 首图整宽 3:4 + 其余两列 1:1
+   类名统一 .cos-post-* 前缀；旧的 .cos-card 样式已从 cos.less 中清理。
+   动画只复用全局 zzz-loading-loop（components.less），本文件不新增 @keyframes。
+   ========================================================= */
+
+.cos-post-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  background: #0b0b0b;
+  border: 1px solid #333;
+  border-radius: 0.9rem;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover,
+  &:focus-within {
+    border-color: #f1d801;
+    transform: translateY(-2px);
+    box-shadow: 0 0.7rem 1.7rem rgba(0, 0, 0, 0.5);
+
+    .cos-post-title {
+      color: #f1d801;
+    }
+  }
+}
+
+/* ===== 拼贴 ===== */
+.cos-post-collage {
+  /* 图块之间的 2px 缝走容器底色，比给每块加 margin 更稳 */
+  background: #262626;
+}
+
+.cos-post-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+
+  .cos-post-tile {
+    aspect-ratio: 1 / 1;
+  }
+}
+
+/* 1 张：整宽 3:4 */
+.cos-post-collage--single .cos-post-grid {
+  grid-template-columns: minmax(0, 1fr);
+
+  .cos-post-tile {
+    aspect-ratio: 3 / 4;
+  }
+}
+
+/* 2 张：两列 3:4 */
+.cos-post-collage--pair .cos-post-grid .cos-post-tile {
+  aspect-ratio: 3 / 4;
+}
+
+/* ≥3 张：首图跨满整行 3:4，其余两列 1:1 */
+.cos-post-collage--many .cos-post-grid .cos-post-tile--hero {
+  grid-column: 1 / -1;
+  aspect-ratio: 3 / 4;
+}
+
+/* ===== 图块（div[role=button]） ===== */
+.cos-post-tile {
+  position: relative;
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.04), transparent 60%),
+    #141414;
+  cursor: zoom-in;
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: -2px;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.25s ease, transform 0.35s ease;
+  }
+
+  &:hover img {
+    transform: scale(1.03);
+  }
+
+  &.is-loaded img {
+    opacity: 1;
+  }
+
+  /* 与文章卡 / 资讯卡同款 zzz-loading 雪碧图动画（关键帧全局唯一一份） */
+  .cover-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  /* 基准照抄 news.less 的 .game-media-thumb：同一张雪碧图、同一个缩放与关键帧 */
+  .cover-loading-anim {
+    min-width: 110px;
+    min-height: 150px;
+    background: var(--icon-zzz-loading) no-repeat;
+    background-position: 0 6px;
+    filter: invert(1);
+    transform: scale(0.62);
+    animation: zzz-loading-loop 0.5s steps(30) infinite;
+  }
+
+  &.is-loaded .cover-loading,
+  &.is-broken .cover-loading {
+    display: none;
+  }
+}
+
+/* ≥3 张时两列的小方块（1:1）按比例缩一档，动画本身不变 */
+.cos-post-collage--many .cos-post-grid .cos-post-tile .cover-loading-anim {
+  transform: scale(0.42);
+}
+
+.cos-post-collage--many .cos-post-grid .cos-post-tile--hero .cover-loading-anim {
+  transform: scale(0.62);
+}
+
+/* 单张图片加载失败：斜纹底 + 标题首字，和整卡无图占位同一套观感 */
+.cos-post-tile-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0 5px, transparent 5px 11px),
+    radial-gradient(circle at 50% 35%, rgba(241, 216, 1, 0.1), #0b0b0b 72%);
+}
+
+.cos-post-tile-letter {
+  color: #f1d801;
+  font-size: 1.15rem;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.cos-post-tile-note {
+  color: #8a8a8a;
+  font-size: 0.54rem;
+  letter-spacing: 0.14em;
+}
+
+/* ===== 图块操作层：hover / focus-within 浮出，样式对齐 CosGallery 的图标按钮 ===== */
+.cos-post-actions {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.4rem;
+  z-index: 3;
+  display: flex;
+  gap: 0.3rem;
+  opacity: 0;
+  transform: translateY(0.25rem);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  pointer-events: none;
+}
+
+.cos-post-tile:hover .cos-post-actions,
+.cos-post-tile:focus-within .cos-post-actions {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+/* 圆形图标按钮：半透明黑底 + 毛玻璃 + 1px 白边，hover / focus 变黄边 */
+.cos-post-act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex-shrink: 0;
+  padding: 0;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 50%;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+
+  svg {
+    display: block;
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    color: #f1d801;
+    background: rgba(0, 0, 0, 0.78);
+    border-color: #f1d801;
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+
+  /* 已收藏：爱心实心黄（fill 由模板绑定 currentColor），边框跟着点亮 */
+  &.is-on {
+    color: #f1d801;
+    background: rgba(0, 0, 0, 0.72);
+    border-color: #f1d801;
+  }
+}
+
+/* 移动端 / 无 hover 设备：常显一条细操作条 */
+@media (max-width: 767px), (hover: none) {
+  .cos-post-actions {
+    right: 0.3rem;
+    bottom: 0.3rem;
+    gap: 0.25rem;
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .cos-post-act {
+    width: 1.5rem;
+    height: 1.5rem;
+
+    svg {
+      width: 12px;
+      height: 12px;
+    }
+  }
+}
+
+/* ===== 无图占位卡（保留旧降级观感） ===== */
+.cos-post-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  aspect-ratio: 3 / 4;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0 5px, transparent 5px 11px),
+    radial-gradient(circle at 50% 35%, rgba(241, 216, 1, 0.1), #0b0b0b 72%);
+}
+
+.cos-post-empty-letter {
+  color: #f1d801;
+  font-size: 1.7rem;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.cos-post-empty-note {
+  color: #8a8a8a;
+  font-size: 0.58rem;
+  letter-spacing: 0.16em;
+}
+
+/* ===== 卡底信息 ===== */
+.cos-post-body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.6rem 0.7rem 0.7rem;
+}
+
+.cos-post-meta {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.32rem;
+  color: #8a8a8a;
+  font-size: 0.62rem;
+}
+
+.cos-post-dot {
+  width: 0.34rem;
+  height: 0.34rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--cos-accent, #f1d801);
+}
+
+.cos-post-provider {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cos-post-title {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #fff;
+  font-size: 0.82rem;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.45;
+  text-decoration: none;
+  word-break: break-word;
+  transition: color 0.18s ease;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+
+  &:hover {
+    color: #f1d801;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+    border-radius: 0.2rem;
+  }
+}
+
+.cos-post-foot {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.05rem;
+  color: #7d7d7d;
+  font-size: 0.62rem;
+}
+
+.cos-post-author {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cos-post-detail {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.cos-post-sep {
+  margin: 0 0.18rem;
+}
+
+/* ===== 响应式：卡片本来就窄，只收紧内边距与字号 ===== */
+@media (max-width: 479px) {
+  .cos-post-body {
+    padding: 0.5rem 0.55rem 0.6rem;
+    gap: 0.22rem;
+  }
+
+  .cos-post-title {
+    font-size: 0.76rem;
+  }
+
+  .cos-post-meta,
+  .cos-post-foot {
+    font-size: 0.58rem;
+  }
+
+}

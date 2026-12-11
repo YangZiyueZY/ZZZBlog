@@ -1,0 +1,406 @@
+/* =========================================================
+   Cos 画廊 · 灯箱（全屏看图层）
+   Teleport 到 body，z-index 9000 压过固定头部（z-50）。
+   黑底 / 酸性黄强调 / 斜体标题 / // kicker；控件为细边框圆形与胶囊按钮。
+   加载占位复用全局 zzz-loading 雪碧图（关键帧在 components.less），
+   本文件不新增任何 @keyframes；--icon-zzz-loading 由组件在根节点内联补上。
+   ========================================================= */
+
+.cos-lb {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #fff;
+  background: rgba(3, 3, 3, 0.96);
+  backdrop-filter: blur(10px);
+}
+
+/* ===== 顶 / 底横条 ===== */
+.cos-lb-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem 1rem;
+  padding: 0.7rem 1rem;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.cos-lb-bar--top {
+  border-bottom: 1px solid #1e1e1e;
+}
+
+.cos-lb-bar--bottom {
+  align-items: flex-end;
+  flex-wrap: wrap;
+  border-top: 1px solid #1e1e1e;
+}
+
+/* ===== 顶部计数 ===== */
+.cos-lb-kicker {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  color: #8a8a8a;
+  font-size: 0.7rem;
+}
+
+.cos-lb-mark {
+  color: #f1d801;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+}
+
+.cos-lb-count {
+  color: #f1d801;
+  font-size: 0.74rem;
+  font-style: italic;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cos-lb-dot {
+  width: 0.34rem;
+  height: 0.34rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--cos-accent, #f1d801);
+}
+
+.cos-lb-src {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 关闭：2.5rem 圆形图标按钮（内联 SVG 的 X），hover 底色变亮 */
+.cos-lb-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  padding: 0;
+  color: #cfcac2;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid #333;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+
+  svg {
+    display: block;
+    width: 1.1rem;
+    height: 1.1rem;
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+    border-color: #f1d801;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+}
+
+/* ===== 大图舞台 ===== */
+.cos-lb-stage {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 0;
+  padding: 0.6rem 0.75rem;
+}
+
+.cos-lb-figure {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+}
+
+.cos-lb-img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  opacity: 0;
+  border-radius: 0.3rem;
+  transition: opacity 0.25s ease;
+  -webkit-user-select: none;
+  user-select: none;
+
+  &.is-loaded {
+    opacity: 1;
+  }
+}
+
+/* 加载占位：与二游资讯 / 卡片同一套雪碧图与 zzz-loading-loop 关键帧 */
+.cos-lb-figure .cover-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.cos-lb-figure .cover-loading-anim {
+  min-width: 110px;
+  min-height: 150px;
+  background: var(--icon-zzz-loading, none) no-repeat;
+  background-position: 0 6px;
+  filter: invert(1);
+  transform: scale(0.85);
+  animation: zzz-loading-loop 0.5s steps(30) infinite;
+}
+
+.cos-lb-broken {
+  margin: 0;
+  color: #8a8a8a;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+}
+
+/* 翻页：2.75rem 圆形 chevron 按钮，到边界直接禁用，不循环 */
+.cos-lb-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 auto;
+  padding: 0;
+  color: #cfcac2;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid #333;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+
+  svg {
+    display: block;
+    width: 1.15rem;
+    height: 1.15rem;
+    flex-shrink: 0;
+  }
+
+  &:hover:not(:disabled) {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+    border-color: #f1d801;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+}
+
+/* ===== 底部信息与操作 ===== */
+.cos-lb-info {
+  min-width: 0;
+  flex: 1 1 16rem;
+}
+
+.cos-lb-title {
+  margin: 0;
+  overflow: hidden;
+  color: #fff;
+  font-size: 0.95rem;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.4;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.cos-lb-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem;
+  margin: 0.28rem 0 0;
+  color: #7d7d7d;
+  font-size: 0.66rem;
+}
+
+.cos-lb-author {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cos-lb-source {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cos-lb-sep {
+  color: #4a4a4a;
+}
+
+.cos-lb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* 图标 + 文字胶囊按钮：高 2.25rem、gap .4rem、1px 半透明白边、hover 黄边 */
+.cos-lb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 2.25rem;
+  padding: 0 0.9rem;
+  color: #cfcac2;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 2rem;
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+
+  .cos-lb-btn-icon {
+    display: block;
+    width: 0.95rem;
+    height: 0.95rem;
+    flex-shrink: 0;
+  }
+
+  &:hover:not(:disabled) {
+    color: #fff;
+    background: rgba(241, 216, 1, 0.08);
+    border-color: #f1d801;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* 已收藏：黄底黑字，一眼能看出来 */
+  &.is-on {
+    color: #080808;
+    background: #f1d801;
+    border-color: #f1d801;
+
+    &:hover {
+      color: #080808;
+      background: #ffe94a;
+      border-color: #ffe94a;
+    }
+  }
+}
+
+/* ===== 响应式 ===== */
+@media (max-width: 767px) {
+  .cos-lb-bar {
+    padding: 0.55rem 0.7rem;
+  }
+
+  .cos-lb-stage {
+    gap: 0.3rem;
+    padding: 0.5rem;
+  }
+
+  .cos-lb-close {
+    width: 2.25rem;
+    height: 2.25rem;
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
+  .cos-lb-nav {
+    width: 2.25rem;
+    height: 2.25rem;
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
+  .cos-lb-figure .cover-loading-anim {
+    transform: scale(0.62);
+  }
+
+  .cos-lb-bar--bottom {
+    align-items: stretch;
+    gap: 0.6rem;
+  }
+
+  .cos-lb-info {
+    flex-basis: 100%;
+  }
+
+  .cos-lb-actions {
+    justify-content: flex-start;
+  }
+
+  .cos-lb-btn {
+    height: 2rem;
+    padding: 0 0.75rem;
+    font-size: 0.7rem;
+
+    .cos-lb-btn-icon {
+      width: 0.85rem;
+      height: 0.85rem;
+    }
+  }
+}
+
+@media (max-width: 479px) {
+  .cos-lb-title {
+    font-size: 0.86rem;
+  }
+
+  .cos-lb-src {
+    max-width: 8rem;
+  }
+}

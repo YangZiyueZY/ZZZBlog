@@ -48,6 +48,17 @@ const LAN_ALLOWED_HOSTS: string[] = (() => {
 const devPort = Number(process.env.PORT ?? 4321)
 const previewPort = Number(process.env.PREVIEW_PORT ?? 4174)
 
+/**
+ * Cos 画廊（CosGallery）公开只读 API 的代理：dev / preview 下把同源的
+ * `/cos-api/*` 转发到线上接口，绕开浏览器跨域；生产环境由客户端直连
+ * （见 app/lib/cosgallery.ts 的 COS_API_BASE，可用 VITE_COS_API_BASE 覆盖）。
+ */
+const COS_API_PROXY = {
+  target: 'https://cos.ailian.kdns.fr',
+  changeOrigin: true,
+  rewrite: (path: string) => path.replace(/^\/cos-api/, ''),
+}
+
 const stripScripts = (html: string) =>
   html
     .replace(/<script\b[^>]*type="module"[^>]*>\s*<\/script>/g, '')
@@ -79,12 +90,14 @@ export default defineConfig({
     // http://<局域网IP>:4321 链接会指向一个没人监听的端口（打不开）
     strictPort: true,
     allowedHosts: LAN_ALLOWED_HOSTS,
+    proxy: { '/cos-api': COS_API_PROXY },
   },
   preview: {
     host: true,
     port: previewPort,
     strictPort: true,
     allowedHosts: LAN_ALLOWED_HOSTS,
+    proxy: { '/cos-api': COS_API_PROXY },
   },
   plugins: [
     vue(),

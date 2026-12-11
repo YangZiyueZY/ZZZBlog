@@ -6,29 +6,39 @@ import EntTabs from '../components/EntTabs.vue'
 import GameIcon from '../components/GameIcon.vue'
 import type { EntertainmentTabKey } from '../constants/nav'
 import { loadNews } from '../lib/gamenews'
+import { loadCosMeta } from '../lib/cosgallery'
 import { siteConfig, withBase } from '../../src/config/site'
 
 /** 资讯列表按需加载：只有切到「二游资讯」才下载组件与数据 */
 const NewsFeed = defineAsyncComponent(() => import('../components/news/NewsFeed.vue'))
+/** Cos 画廊同样按需加载：组件、卡片与数据层都在真正点开时才进包 */
+const CosGallery = defineAsyncComponent(() => import('../components/cos/CosGallery.vue'))
 
 const route = useRoute()
 /**
- * 首屏固定按「游戏」渲染，与服务端产物一致（避免 ?tab=news 深链时 hydration 属性不匹配），
- * 挂载后再根据 query 切到「二游资讯」。
+ * 首屏固定按「游戏」渲染，与服务端产物一致（避免 ?tab=news / ?tab=cos 深链时 hydration 属性不匹配），
+ * 挂载后再根据 query 切到对应页签。
  */
 const activeTab = ref<EntertainmentTabKey>('games')
 /** 首次进入资讯页签后才挂载，之后保留 DOM（缓存、滚动位置都不丢） */
 const newsMounted = ref(false)
+/** Cos 画廊同理：lazy chunk + 自己的数据请求，只有用过才挂 */
+const cosMounted = ref(false)
 
-/** ?tab=news 或 #publisher=xxx 都视为要打开二游资讯 */
-const wantsNews = (): boolean => {
+/**
+ * 地址栏里的初始页签：?tab=news / ?tab=cos 直达（容忍尾斜杠的旧链接）；
+ * 旧的 #publisher=xxx 深链仍视为要打开二游资讯。
+ */
+const resolveInitialTab = (): EntertainmentTabKey => {
   const tab = String(route.query.tab ?? '').replace(/\/+$/, '')
-  return tab === 'news' || /(?:^|[#&])publisher=/.test(window.location.hash)
+  if (tab === 'news' || tab === 'cos') return tab
+  return /(?:^|[#&])publisher=/.test(window.location.hash) ? 'news' : 'games'
 }
 
 onMounted(() => {
-  if (wantsNews()) {
-    activeTab.value = 'news'
+  const initial = resolveInitialTab()
+  if (initial !== 'games') {
+    activeTab.value = initial
     return
   }
 
@@ -45,19 +55,49 @@ onMounted(() => {
   else window.setTimeout(warm, 2000)
 })
 
-// 深链：?tab=news 直达二游资讯；切换页签时同步地址栏（replaceState，不产生历史记录）
+// 深链：?tab=news / ?tab=cos 直达对应页签；切换页签时同步地址栏（replaceState，不产生历史记录）
 watch(activeTab, (tab) => {
   if (tab === 'news') newsMounted.value = true
+  if (tab === 'cos') cosMounted.value = true
   if (typeof window === 'undefined') return
   const url = new URL(window.location.href)
-  if (tab === 'news') {
-    url.searchParams.set('tab', 'news')
+  if (tab === 'cos') {
+    // Cos 页签：CosGallery 自己会写 ?game= ?source=，这里只保证 tab 正确
+    url.searchParams.set('tab', 'cos')
   } else {
+    // 其它页签：清掉 tab 与 Cos 画廊的筛选参数，避免留下无意义的链接；
+    // 回第一页签时连 #publisher= 深链残留一起清掉
     url.searchParams.delete('tab')
-    url.hash = ''
+    url.searchParams.delete('game')
+    url.searchParams.delete('source')
+    if (tab === 'games') url.hash = ''
   }
   window.history.replaceState(window.history.state, '', url)
 })
+
+/** Cos 元信息只预热一次；失败静默（正式进入时 CosGallery 会重试并给出错误提示） */
+let cosMetaWarmed = false
+const warmCosMeta = () => {
+  if (cosMetaWarmed) return
+  cosMetaWarmed = true
+  void loadCosMeta().catch(() => {
+    // 预热失败无需打扰用户
+  })
+}
+
+/** EntTabs 是子组件，不额外加 emits：在容器上做事件代理判断是否落在 Cos 页签上 */
+const isCosTabTarget = (target: EventTarget | null): boolean =>
+  target instanceof Element && target.closest('#ent-tab-cos') !== null
+
+const onTabsPointerOver = (event: Event) => {
+  if (cosMetaWarmed) return
+  if (isCosTabTarget(event.target)) warmCosMeta()
+}
+
+const onTabsFocusIn = (event: Event) => {
+  if (cosMetaWarmed) return
+  if (isCosTabTarget(event.target)) warmCosMeta()
+}
 
 interface GameEntry {
   key: string
@@ -127,7 +167,10 @@ const games: GameEntry[] = [
         <p>自己做的游戏，以及二次元游戏的新动向。</p>
       </header>
 
-      <EntTabs v-model:active="activeTab" />
+      <!-- 首次 hover / focus Cos 页签时预取元信息：点开时筛选器能立刻出现 -->
+      <div @mouseover="onTabsPointerOver" @focusin="onTabsFocusIn">
+        <EntTabs v-model:active="activeTab" />
+      </div>
 
       <!-- ===== 页签一：游戏（每个游戏一个专题面板） ===== -->
       <section
@@ -213,6 +256,17 @@ const games: GameEntry[] = [
         aria-labelledby="ent-tab-news"
       >
         <NewsFeed v-if="newsMounted" />
+      </section>
+
+      <!-- ===== 页签三：Cos 画廊（数据来自 CosGallery 公开只读 API） ===== -->
+      <section
+        v-show="activeTab === 'cos'"
+        id="ent-panel-cos"
+        class="ent-section"
+        role="tabpanel"
+        aria-labelledby="ent-tab-cos"
+      >
+        <CosGallery v-if="cosMounted" />
       </section>
     </div>
   </DefaultLayout>

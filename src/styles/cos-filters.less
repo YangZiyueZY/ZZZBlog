@@ -1,0 +1,268 @@
+/* =========================================================
+   Cos 画廊 · 筛选面板（文字 / 细线页签，刻意区别于顶部胶囊页签）
+   ---------------------------------------------------------
+   顶部「游戏 / 二游资讯 / Cos 画廊」是 .ent-tabs：深色胶囊容器 + 黄色高亮
+   胶囊 + 斜切高亮。筛选栏再套一层胶囊就成了「页签套页签」，所以这里改走
+   完全另一套语汇：
+     · 细边框筛选面板：1px #2a2a2a 描边 + #0b0b0b 底，圆角 0.9rem；
+     · 行与行之间 1px #1e1e1e 分隔线，行首是等宽 kicker「// 数据源」；
+     · 选项是文字页签：默认 #9a9a9a，hover #d8d8d8，激活 #fff + 2px 酸性黄
+       下划线（没有黄底黑字胶囊、没有斜切）；
+     · 折叠按钮是小号文字按钮「收起 ↑ / 展开 ↓」。
+   行为不变（props / emits / 三级回落 / 排除 search / roving tabindex / 横滑）。
+   动画只用过渡，不新增任何 @keyframes。
+   ========================================================= */
+
+.cos-nav {
+  --cos-nav-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  margin-top: 1.1rem;
+  background: #0b0b0b;
+  border: 1px solid #2a2a2a;
+  border-radius: 0.9rem;
+  /* 面板顶部一道极淡高光，避免整块纯色发闷（与卡片语言一致，但更轻） */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  /* 圆角裁掉行分隔线两端，也让折叠时只剩头部 */
+  overflow: hidden;
+}
+
+/* ===== 头部：// 筛选 · 当前摘要 · 收起/展开 ===== */
+.cos-nav-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+  padding: 0.55rem 0.85rem;
+}
+
+.cos-nav-kicker {
+  flex-shrink: 0;
+  color: #6b6b6b;
+  font-family: var(--cos-nav-mono);
+  font-size: 0.64rem;
+  font-weight: bold;
+  letter-spacing: 0.18em;
+  white-space: nowrap;
+}
+
+/* 摘要超长省略号：窄屏时先牺牲这里，别把折叠按钮挤出去 */
+.cos-nav-summary {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: #9a9a9a;
+  font-size: 0.74rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cos-nav-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.16rem 0.5rem;
+  color: #8f8f8f;
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: bold;
+  white-space: nowrap;
+  background: transparent;
+  border: 1px solid #2f2f2f;
+  border-radius: 0.25rem;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease;
+
+  &:hover {
+    color: #fff;
+    border-color: #f1d801;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #6bbd00;
+    outline-offset: 2px;
+  }
+}
+
+.cos-nav-toggle-arrow {
+  color: #f1d801;
+  font-size: 0.66rem;
+  line-height: 1;
+}
+
+/* ===== 折叠区 =====
+   max-height + opacity 过渡；display 由组件里的 v-show 负责，收起后 260ms 才置 none，
+   这样过渡才跑得完。分隔线挂在 .cos-nav-rows 上：收起时随内容一起被裁掉，
+   不会在头部下方留下一条悬空的线。 */
+.cos-nav-body {
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height 0.26s ease, opacity 0.2s ease;
+
+  &.is-open {
+    max-height: 20rem;
+    opacity: 1;
+  }
+}
+
+.cos-nav-rows {
+  border-top: 1px solid #1e1e1e;
+}
+
+.cos-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 0;
+  padding: 0.5rem 0.85rem;
+
+  & + & {
+    border-top: 1px solid #1e1e1e;
+  }
+}
+
+/* 行首等宽 kicker：固定宽度让三行左对齐；「//」用伪元素挂在前面，
+   无障碍树里读到的仍是干净的「数据源 / 游戏 / 榜单」（行首 label 被 tablist 引用） */
+.cos-nav-row-label {
+  flex: 0 0 4.2rem;
+  color: #6b6b6b;
+  font-family: var(--cos-nav-mono);
+  font-size: 0.64rem;
+  font-weight: bold;
+  letter-spacing: 0.18em;
+  white-space: nowrap;
+
+  &::before {
+    content: '// ';
+    color: #4a4a4a;
+  }
+}
+
+/* 每行独立横滑：滚动条彻底藏掉，移动端靠手指滑。
+   四周留 4px 再用负 margin 抵消：滚动容器的裁剪口在 padding box 上，
+   不留这点空隙，页签的 focus 轮廓会被裁成平口。 */
+.cos-nav-track {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+  min-width: 0;
+  padding: 4px;
+  margin: -4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ===== 文字页签：默认灰 → hover 提亮 → 激活白字 + 2px 酸性黄下划线 ===== */
+.cos-nav-tab {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 0.2rem 0 0.34rem;
+  color: #9a9a9a;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-style: italic;
+  font-weight: bold;
+  white-space: nowrap;
+  background: none;
+  border: none;
+  border-radius: 0.2rem;
+  cursor: pointer;
+  transition: color 0.18s ease;
+
+  /* 下划线：hover 是暗灰细线，激活点亮成酸性黄 */
+  &::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    background: #3a3a3a;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.2s ease, background-color 0.18s ease;
+  }
+
+  &:hover {
+    color: #d8d8d8;
+
+    &::after {
+      transform: scaleX(1);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid #6bbd00;
+    outline-offset: 2px;
+  }
+
+  /* 必须放在 :hover 之后：两者特异性相同（0,2,1），靠顺序决定激活态胜出 */
+  &.is-active {
+    color: #fff;
+
+    &::after {
+      background: #f1d801;
+      transform: scaleX(1);
+    }
+  }
+}
+
+/* ===== 移动端（≤767px）：头部压缩、三行各自横滑、字号收紧 ===== */
+@media (max-width: 767px) {
+  .cos-nav {
+    border-radius: 0.75rem;
+  }
+
+  .cos-nav-head {
+    gap: 0.45rem;
+    padding: 0.5rem 0.65rem;
+  }
+
+  .cos-nav-kicker {
+    font-size: 0.58rem;
+    letter-spacing: 0.14em;
+  }
+
+  .cos-nav-summary {
+    font-size: 0.7rem;
+  }
+
+  .cos-nav-toggle {
+    padding: 0.12rem 0.4rem;
+    font-size: 0.66rem;
+  }
+
+  .cos-nav-toggle-arrow {
+    font-size: 0.62rem;
+  }
+
+  .cos-nav-row {
+    gap: 0.6rem;
+    padding: 0.45rem 0.65rem;
+  }
+
+  .cos-nav-row-label {
+    flex-basis: 3.1rem;
+    font-size: 0.56rem;
+    letter-spacing: 0.1em;
+  }
+
+  .cos-nav-track {
+    gap: 0.85rem;
+  }
+
+  .cos-nav-tab {
+    padding-bottom: 0.28rem;
+    font-size: 0.74rem;
+  }
+}

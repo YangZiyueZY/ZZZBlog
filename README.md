@@ -27,7 +27,7 @@ v2 使用 **Vue 3 + Vite + vite-ssg** 构建：页面在构建期预渲染为静
 | `/article/` | 文章瀑布流列表，封面懒加载 + 加载动画，可按分类筛选 |
 | `/article/:id/` | 文章详情：目录联动、阅读进度、图片预览、代码复制、上下篇、评论区 |
 | `/tools/` | 工具：实用工具 / AI 工具 / 二游工具 三个分类页签，展陈式工具条目带作者与开源仓库元信息 |
-| `/entertainment/` | 娱乐：「游戏」与「二游资讯」两个标签页 |
+| `/entertainment/` | 娱乐：「游戏」「二游资讯」「Cos画廊」三个标签页 |
 | `/about/` | 更多：友链 |
 | `/profile/` | 个人主页：名片横幅、项目、徽章、画廊；「关于」页签为技术栈 / 构建与部署 / 站点入口 |
 | 独立后台 | <https://admin.sumuxi.cfd/>：评论审核 / 浏览统计（Cloudflare Pages，不收录） |
@@ -64,6 +64,21 @@ v2 使用 **Vue 3 + Vite + vite-ssg** 构建：页面在构建期预渲染为静
 - 图片图床可切换：哔33 CDN（默认）/ jsd.onmicrosoft.cn / jsdmirror.com / jsdmirror.cn / 直连 GitHub，选择保存在 `localStorage`；下拉用 zenless-ui 的 `ZDropdown` + `ZButton`（hollow）+ `ZDropdownItem`
 - 卡片使用瀑布流布局，长短卡片不再互相留白
 - 「游戏」页签的两张游戏卡用 zenless-ui 重写：`ZPattern` 底纹、`ZTag` 信息 chips（类型 / 平台 / 性质 / 原作）、`ZButton` 开始游戏、`ZLink` 查看源码与原作者主页
+
+### 娱乐 · Cos 画廊（第三页签）
+
+- 数据来自 [CosGallery](https://github.com/YangZiyueZY/CosGallery) 的公开只读 API（`/api/meta` + `/api/feed`）：三家社区（米游社 / 森空岛 / 库街区）× 各自游戏 × 热门 / 最新 / 日榜等来源
+- 客户端直连：dev / preview 走 vite 代理 `/cos-api`（同源，绕开跨域），生产直连 `https://cos.ailian.kdns.fr`（可用 `VITE_COS_API_BASE` 覆盖）；接口无鉴权、只读
+- 组件按需加载：`defineAsyncComponent`，首次 hover / focus / 点击「Cos画廊」页签才下载组件与数据
+- 筛选栏（数据源 / 游戏 / 榜单，整块可折叠）：细边框面板 + 等宽 kicker + 文字页签（激活项白字 + 2px 酸性黄下划线），刻意与顶部「游戏 / 二游资讯 / Cos画廊」的胶囊页签区分；roving tabindex + 方向键 / Home / End；只列 `/api/meta` 里真实支持的来源，需要 keyword 的 `search` 本版不呈现
+- 多图拼贴卡片：一个帖子一张卡，卡内铺开该帖全部图片（1 张整宽 3:4 / 2 张两列 3:4 / ≥3 张首图整宽 + 其余两列 1:1）；图块右下角是圆形 SVG 图标按钮（收藏 / 下载，半透明黑底 + 模糊 + 细边，已收藏实心黄），桌面 hover / focus 浮出、移动端常显
+- 灯箱：点图块开全屏看**原图**（复用站内 zzz-loading 占位），Esc / ← → / 点遮罩关闭；底部是图标 + 文字胶囊「收藏 / 下载 / 原帖 / 原图」，顶部圆形关闭钮与左右圆形翻页钮；自带 `#app-scroll` 滚动锁与焦点还原（`components/cos/CosLightbox.vue`，接口是通用的 `CosViewerItem[]`，收藏页复用同一套）
+- **画廊 / 收藏 两视图**：工具条右侧的分段切换（`?view=favorites` 可深链）。收藏页把收藏的图片铺成网格（缩略图 + hover 图标按钮「取消收藏 / 下载 / 原帖」，卡底标题 / 作者 / 厂商 · 游戏），点图在收藏列表内开灯箱；空态有「去画廊逛逛」；从收藏切回画廊会重算瀑布流行高，避免卡片挤在一起
+- 收藏落 IndexedDB（库 `zzzblog-cosgallery` / 表 `favorites`，主键 = 原图 URL，按单张图收藏），表结构与 CosGallery 对齐但**不缓存图片 blob**；无需账号、不上传服务端，SSR / 隐私模式下静默降级成空收藏
+- 首屏 feed 缓存 30 分钟（`localStorage`，键 `zzzblog:cos-gallery:v1:feed:*`），`/api/meta` 缓存 24 小时；「刷新」带 `refresh=1` 绕过服务端缓存，翻页结果不进缓存
+- 失败文案统一为「Cos 画廊加载失败」+ 具体原因（超时 / 跨域 / HTTP 状态）+ `request_id`；429 按 `Retry-After` 倒计时后自动重试
+- 支持 `?tab=cos` 深链；筛选同步到地址栏 `?game=` `?source=`；瀑布流 + 无限滚动，连续失败后熔断为「加载更多」按钮
+- 娱乐页三个页签（游戏 / 二游资讯 / Cos画廊）在 379px 以下按比例收窄（320px 恰好装下 3 × 6rem），不靠 overflow 裁切活跃态高亮胶囊，也不撑破页面
 
 ### 工具页
 
@@ -200,6 +215,7 @@ export const siteConfig = {
 | 数据 | 来源 | 同步方式 |
 | --- | --- | --- |
 | 二游资讯 / 游戏卡片 | [GameNewsPull](https://github.com/YangZiyueZY/GameNewsPull) 静态 API | 客户端按需拉取，多镜像回退 + 18 小时本地缓存（localStorage，键 `zzzblog:gamenews:v6`，缺字段的旧缓存会被判废重拉） |
+| Cos 画廊 | [CosGallery](https://github.com/YangZiyueZY/CosGallery) 公开只读 API | 客户端直连（dev / preview 走 vite 代理 `/cos-api`，生产直连 `cos.ailian.kdns.fr`），首屏 feed 30 分钟本地缓存（localStorage，键 `zzzblog:cos-gallery:v1:feed:*`）、`/api/meta` 24 小时；失败显示「Cos 画廊加载失败」+ 原因与 `request_id`，429 按 `Retry-After` 倒计时重试 |
 | 项目卡片元信息 | 各仓库 GitHub API | `scripts/fetch-projects.ts` 构建时拉取，写入 `src/data/projects.remote.json` |
 | 工具卡片元数据 | 手工维护 | `src/data/tools.ts`；作者 / 开源仓库无可靠依据时留空，卡片显示「待补充」 |
 | 静态图片 | GameNewsPull 仓库图片 | 可在二游资讯页切换图床，默认 `cdn.bili33.top` |

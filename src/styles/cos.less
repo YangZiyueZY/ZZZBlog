@@ -1,0 +1,477 @@
+/* =========================================================
+   Cos 画廊（娱乐页第三页签）
+   数据：CosGallery v1 API（米游社 / 森空岛 / 库街区）
+   本文件只管**面板骨架**：工具条 → 网格 → 骨架 / 状态块 → 加载更多 / 到底 → 提示条。
+   筛选在 cos-filters.less（.cos-nav-*）、卡片在 cos-card.less（.cos-post-*）、
+   灯箱在 cos-lightbox.less（.cos-lb-*），三份都由 index.less 在本文件之后引入。
+   设计语言沿用「二游资讯」：黑底 #0b0b0b 卡 / #333 描边 / 酸性黄 #f1d801
+   / 绿 #6bbd00 / 斜体 900 标题 / // kicker；类名统一 .cos-* 前缀。
+
+   动画全部复用全局既有 keyframes（components.less 的 zzz-loading-loop、
+   news.less 的 news-spin / news-shimmer），本文件不新增任何 @keyframes。
+   ========================================================= */
+
+.cos-panel {
+  margin-top: 0.35rem;
+}
+
+/* ===== 工具条 ===== */
+.cos-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 1rem;
+  margin-top: 1.3rem;
+  color: #8f8f8f;
+  font-size: 0.76rem;
+}
+
+.cos-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+
+  &::before {
+    content: '';
+    width: 0.4rem;
+    height: 0.4rem;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #6bbd00;
+    box-shadow: 0 0 0 3px rgba(107, 189, 0, 0.14);
+  }
+}
+
+.cos-tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cos-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.36rem 0.85rem;
+  color: #cfcac2;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: bold;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid #333;
+  border-radius: 2rem;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+
+  svg {
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+
+  &:hover:not(:disabled) {
+    color: #fff;
+    background: rgba(241, 216, 1, 0.08);
+    border-color: #f1d801;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: progress;
+  }
+
+  /* 复用 news.less 的旋转关键帧，不另建一份 */
+  &.is-spinning svg {
+    animation: news-spin 0.9s linear infinite;
+  }
+}
+
+/* ===== 视图切换（画廊 / 收藏）：分段胶囊，激活黄底黑字 =====
+   收藏页在 CosFavorites.vue（样式在 cos-favorites.less），这里只管工具条上的切换器。 */
+.cos-views {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid #333;
+  border-radius: 2rem;
+}
+
+.cos-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.85rem;
+  color: #9a9a9a;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: bold;
+  line-height: 1.2;
+  background: none;
+  border: none;
+  border-radius: 2rem;
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease;
+
+  &:hover {
+    color: #fff;
+    background: rgba(241, 216, 1, 0.08);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+
+  /* 激活：酸性黄底 + 黑字，和站内主按钮同一套观感 */
+  &.is-active {
+    color: #080808;
+    background: #f1d801;
+  }
+
+  &.is-active:hover {
+    color: #080808;
+    background: #ffe94a;
+  }
+}
+
+.cos-view-count {
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
+}
+
+/* ===== 瀑布流网格（配合 useCardMasonry 的 grid-auto-rows） ===== */
+.cos-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 4px;
+  align-items: start;
+  gap: 1.1rem;
+  margin-top: 1.3rem;
+}
+
+/* ===== 分页 / 到底 ===== */
+.cos-sentinel {
+  height: 1px;
+  margin-top: 0.6rem;
+}
+
+.cos-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  margin-top: 1.1rem;
+  color: #8a8a8a;
+  font-size: 0.7rem;
+}
+
+/* 细条提示里的 zzz-loading：同一份雪碧图，缩小塞进 1rem 方块 */
+.cos-more-anim {
+  position: relative;
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  overflow: hidden;
+
+  .cover-loading-anim {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    min-width: 110px;
+    min-height: 150px;
+    background: var(--icon-zzz-loading) no-repeat;
+    background-position: 0 6px;
+    filter: invert(1);
+    transform: translate(-50%, -50%) scale(0.12);
+    animation: zzz-loading-loop 0.5s steps(30) infinite;
+  }
+}
+
+.cos-loadmore {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  margin-top: 1.2rem;
+
+  button {
+    padding: 0.45rem 1.2rem;
+    color: #cfcac2;
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-style: italic;
+    font-weight: 800;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid #333;
+    border-radius: 2rem;
+    cursor: pointer;
+    transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+
+    &:hover {
+      color: #fff;
+      background: rgba(241, 216, 1, 0.08);
+      border-color: #f1d801;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #f1d801;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.cos-loadmore-hint {
+  color: #7d7d7d;
+  font-size: 0.66rem;
+}
+
+.cos-end {
+  margin-top: 1.3rem;
+  text-align: center;
+}
+
+.cos-end-kicker {
+  margin: 0;
+  color: #f1d801;
+  font-size: 0.66rem;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+}
+
+.cos-end-desc {
+  margin: 0.35rem 0 0;
+  color: #7d7d7d;
+  font-size: 0.7rem;
+
+  a {
+    color: #cfcac2;
+    text-decoration: none;
+
+    &:hover {
+      color: #f1d801;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #f1d801;
+      outline-offset: 2px;
+    }
+  }
+}
+
+/* ===== 提示条 / 状态块 ===== */
+.cos-notice {
+  margin-top: 1rem;
+  padding: 0.6rem 0.85rem;
+  color: #d8d5cf;
+  font-size: 0.76rem;
+  line-height: 1.6;
+  background: rgba(241, 216, 1, 0.07);
+  border-left: 3px solid #f1d801;
+  border-radius: 0.3rem;
+
+  &--wait {
+    color: #e8d98a;
+    background: rgba(241, 216, 1, 0.05);
+  }
+}
+
+/* ===== 轻量提示条（lib/cosToast.ts，卡片与灯箱共用一条） =====
+   固定底部居中、黑底黄边小胶囊；z-index 压过灯箱（9000），
+   因为收藏 / 下载的提示正是从灯箱里发出来的。 */
+.cos-toast {
+  position: fixed;
+  bottom: 2.2rem;
+  left: 50%;
+  z-index: 9100;
+  margin: 0;
+  padding: 0.5rem 1.1rem;
+  color: #fff;
+  font-size: 0.78rem;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: nowrap;
+  background: rgba(0, 0, 0, 0.92);
+  border: 1px solid #f1d801;
+  border-radius: 2rem;
+  box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.6);
+  transform: translateX(-50%);
+  pointer-events: none;
+
+  &--error {
+    color: #ffd7d7;
+    border-color: #ff6b6b;
+  }
+}
+
+/* Transition 过渡（Vue 内置，不新增 keyframes）：淡入 + 轻微上浮 */
+.cos-toast-enter-active,
+.cos-toast-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.cos-toast-enter-from,
+.cos-toast-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 0.5rem);
+}
+
+.cos-state {
+  margin-top: 1.5rem;
+  padding: 2.6rem 1.2rem;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px dashed #333;
+  border-radius: 1rem;
+
+  button {
+    margin-top: 1.1rem;
+    padding: 0.55rem 1.3rem;
+    color: #080808;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-style: italic;
+    font-weight: 900;
+    background: #f1d801;
+    border: none;
+    border-radius: 0.4rem 1rem 0.4rem 1rem;
+    cursor: pointer;
+    transition: background 0.18s ease, transform 0.18s ease;
+
+    &:hover:not(:disabled) {
+      background: #ffe94a;
+      transform: translateY(-1px);
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: progress;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #6bbd00;
+      outline-offset: 3px;
+    }
+  }
+}
+
+.cos-state-title {
+  margin: 0;
+  color: #fff;
+  font-size: 1rem;
+  font-style: italic;
+  font-weight: 800;
+}
+
+.cos-state-desc {
+  max-width: 32rem;
+  margin: 0.5rem auto 0;
+  color: #8a8a8a;
+  font-size: 0.8rem;
+  line-height: 1.7;
+  word-break: break-word;
+}
+
+.cos-state-meta {
+  max-width: 32rem;
+  margin: 0.35rem auto 0;
+  color: #6f6f6f;
+  font-size: 0.68rem;
+  word-break: break-all;
+}
+
+/* ===== 首屏骨架（6 张，与卡片同比例） ===== */
+.cos-skeleton {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1rem;
+  margin-top: 1.3rem;
+}
+
+.cos-skeleton-card {
+  overflow: hidden;
+  background: #101010;
+  border: 1px solid #242424;
+  border-radius: 0.9rem;
+}
+
+.cos-skeleton-cover {
+  aspect-ratio: 3 / 4;
+  background: #141414;
+}
+
+.cos-skeleton-line {
+  height: 0.68rem;
+  margin: 0.6rem 0.7rem;
+  border-radius: 0.3rem;
+
+  &--title {
+    width: 62%;
+    height: 0.8rem;
+    margin-bottom: 0;
+  }
+
+  &--short {
+    width: 44%;
+    margin-top: 0.45rem;
+    margin-bottom: 0.7rem;
+  }
+}
+
+.cos-skeleton-cover,
+.cos-skeleton-line {
+  /* 复用 news.less 的流光关键帧，不另建一份 */
+  background-image: linear-gradient(90deg, #151515 0%, #1f1f1f 50%, #151515 100%);
+  background-size: 24rem 100%;
+  animation: news-shimmer 1.4s linear infinite;
+}
+
+/* ===== 响应式：三列 → 两列 → 窄屏仍两列 ===== */
+@media (max-width: 1023px) {
+  .cos-grid,
+  .cos-skeleton {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .cos-toolbar {
+    margin-top: 1.1rem;
+  }
+
+  /* 窄屏提示条贴底一点，别挡住「加载更多」 */
+  .cos-toast {
+    bottom: 1.2rem;
+    max-width: calc(100vw - 2rem);
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+@media (max-width: 479px) {
+  /* 窄屏仍是两列（卡片本来就窄，内边距与字号由 cos-card.less 自己收） */
+  .cos-grid,
+  .cos-skeleton {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cos-grid {
+    margin-top: 1rem;
+  }
+
+  .cos-state {
+    padding: 2rem 0.9rem;
+  }
+}

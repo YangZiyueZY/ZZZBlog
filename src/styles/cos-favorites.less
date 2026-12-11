@@ -1,0 +1,410 @@
+/* =========================================================
+   Cos 画廊 · 我的收藏（Cos 画廊内的第二视图，非独立路由）
+   结构：头部（// 我的收藏 · N 张 + 去画廊看看）→ 网格 / 空态 / 骨架
+   卡片 = 3:4 缩略图 + hover 浮出图标操作（取消收藏 / 下载 / 原帖）+ 标题与元信息。
+   设计语言与 cos-card.less 同源：黑底 #0b0b0b / #333 描边 / 酸性黄 #f1d801 /
+   斜体 900 标题 / // kicker；图标按钮圆形 1.75rem（≤767px 1.5rem）。
+   动画只复用全局既有 keyframes（news.less 的 news-shimmer），本文件不新增 @keyframes。
+   引入方式：由 index.less 在 cos.less 之后引入（见 task-11），本文件不依赖其它 cos-*.less。
+   ========================================================= */
+
+.cos-favorites {
+  margin-top: 1.3rem;
+}
+
+/* ===== 头部 ===== */
+.cos-favorites-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 1rem;
+}
+
+.cos-favorites-kicker {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin: 0;
+  color: #fff;
+  font-size: 0.86rem;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.cos-favorites-mark {
+  color: #f1d801;
+  letter-spacing: -0.1em;
+}
+
+.cos-favorites-count {
+  color: #8a8a8a;
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: bold;
+  letter-spacing: 0;
+}
+
+.cos-favorites-switch {
+  padding: 0.36rem 0.9rem;
+  color: #cfcac2;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: bold;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid #333;
+  border-radius: 2rem;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+
+  &:hover {
+    color: #fff;
+    background: rgba(241, 216, 1, 0.08);
+    border-color: #f1d801;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+}
+
+/* ===== 网格（auto-fill，窄屏自动降列；min() 保证 320px 也不溢出） ===== */
+.cos-favorites-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
+  gap: 1rem;
+  margin-top: 1.1rem;
+}
+
+/* ===== 卡片 ===== */
+.cos-fav-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  background: #0b0b0b;
+  border: 1px solid #333;
+  border-radius: 0.9rem;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover,
+  &:focus-within {
+    border-color: #f1d801;
+    transform: translateY(-2px);
+    box-shadow: 0 0.7rem 1.7rem rgba(0, 0, 0, 0.5);
+
+    .cos-fav-title {
+      color: #f1d801;
+    }
+  }
+}
+
+/* 缩略图块（div[role=button]）：3:4，点开灯箱 */
+.cos-fav-thumb {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 3 / 4;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.04), transparent 60%),
+    #141414;
+  cursor: zoom-in;
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: -2px;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.35s ease;
+  }
+
+  &:hover img {
+    transform: scale(1.03);
+  }
+}
+
+.cos-fav-broken {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8a8a8a;
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0 5px, transparent 5px 11px),
+    radial-gradient(circle at 50% 35%, rgba(241, 216, 1, 0.1), #0b0b0b 72%);
+}
+
+/* ===== 图块操作层：hover / focus-within 浮出 ===== */
+.cos-fav-actions {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.4rem;
+  z-index: 3;
+  display: flex;
+  gap: 0.3rem;
+  opacity: 0;
+  transform: translateY(0.25rem);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  pointer-events: none;
+}
+
+.cos-fav-thumb:hover .cos-fav-actions,
+.cos-fav-thumb:focus-within .cos-fav-actions {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.cos-fav-act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 50%;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+
+  svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  &:hover {
+    color: #f1d801;
+    background: rgba(0, 0, 0, 0.82);
+    border-color: #f1d801;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+
+  /* 已收藏：实心黄心 + 黄边（取消收藏按钮常驻这个状态） */
+  &.is-on {
+    color: #f1d801;
+    background: rgba(241, 216, 1, 0.18);
+    border-color: #f1d801;
+  }
+}
+
+/* ===== 卡底信息 ===== */
+.cos-fav-body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.28rem;
+  padding: 0.55rem 0.65rem 0.65rem;
+}
+
+.cos-fav-title {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #fff;
+  font-size: 0.8rem;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.45;
+  text-decoration: none;
+  word-break: break-word;
+  transition: color 0.18s ease;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+
+  &:hover {
+    color: #f1d801;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+    border-radius: 0.2rem;
+  }
+}
+
+.cos-fav-meta {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 0.18rem;
+  margin: 0;
+  overflow: hidden;
+  color: #7d7d7d;
+  font-size: 0.62rem;
+  white-space: nowrap;
+}
+
+.cos-fav-author,
+.cos-fav-provider,
+.cos-fav-game {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cos-fav-provider {
+  flex-shrink: 0;
+  color: #8a8a8a;
+}
+
+.cos-fav-sep {
+  flex-shrink: 0;
+}
+
+/* ===== 空态 ===== */
+.cos-fav-empty {
+  margin-top: 1.2rem;
+  padding: 3rem 1.2rem;
+  text-align: center;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0 6px, transparent 6px 13px),
+    radial-gradient(circle at 50% 30%, rgba(241, 216, 1, 0.07), #0b0b0b 70%);
+  border: 1px dashed #333;
+  border-radius: 1rem;
+}
+
+.cos-fav-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  color: #f1d801;
+  border: 1px solid rgba(241, 216, 1, 0.4);
+  border-radius: 50%;
+
+  svg {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+}
+
+.cos-fav-empty-title {
+  margin: 0.85rem 0 0;
+  color: #fff;
+  font-size: 1rem;
+  font-style: italic;
+  font-weight: 800;
+}
+
+.cos-fav-empty-desc {
+  max-width: 30rem;
+  margin: 0.5rem auto 0;
+  color: #8a8a8a;
+  font-size: 0.78rem;
+  line-height: 1.7;
+}
+
+.cos-fav-empty-btn {
+  margin-top: 1.15rem;
+  padding: 0.55rem 1.35rem;
+  color: #080808;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-style: italic;
+  font-weight: 900;
+  background: #f1d801;
+  border: none;
+  border-radius: 0.4rem 1rem 0.4rem 1rem;
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.18s ease;
+
+  &:hover {
+    background: #ffe94a;
+    transform: translateY(-1px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #6bbd00;
+    outline-offset: 3px;
+  }
+}
+
+/* ===== 骨架（复用 news.less 的流光关键帧，不新增动画） ===== */
+.cos-fav-skeleton {
+  overflow: hidden;
+  background: #101010;
+  border: 1px solid #242424;
+  border-radius: 0.9rem;
+}
+
+.cos-fav-skeleton-cover {
+  aspect-ratio: 3 / 4;
+  background: #141414;
+}
+
+.cos-fav-skeleton-line {
+  height: 0.68rem;
+  margin: 0.6rem 0.65rem;
+  border-radius: 0.3rem;
+
+  &--short {
+    width: 44%;
+    margin-top: 0.45rem;
+    margin-bottom: 0.7rem;
+  }
+}
+
+.cos-fav-skeleton-cover,
+.cos-fav-skeleton-line {
+  background-image: linear-gradient(90deg, #151515 0%, #1f1f1f 50%, #151515 100%);
+  background-size: 24rem 100%;
+  animation: news-shimmer 1.4s linear infinite;
+}
+
+/* ===== 响应式 ===== */
+@media (max-width: 767px), (hover: none) {
+  /* 无 hover 设备：操作条常显 */
+  .cos-fav-actions {
+    right: 0.3rem;
+    bottom: 0.3rem;
+    gap: 0.25rem;
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .cos-fav-act {
+    width: 1.5rem;
+    height: 1.5rem;
+
+    svg {
+      width: 0.75rem;
+      height: 0.75rem;
+    }
+  }
+}
+
+@media (max-width: 479px) {
+  .cos-fav-body {
+    padding: 0.5rem 0.55rem 0.6rem;
+    gap: 0.22rem;
+  }
+
+  .cos-fav-title {
+    font-size: 0.74rem;
+  }
+
+  .cos-fav-meta {
+    font-size: 0.58rem;
+  }
+
+  .cos-fav-empty {
+    padding: 2.2rem 0.9rem;
+  }
+}
