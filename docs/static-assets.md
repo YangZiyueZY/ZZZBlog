@@ -61,6 +61,10 @@ public/
 | 友链图标 | `public/img/friends/` | `/img/friends/<name>.png` |
 | 技术栈 / 构建部署 / 站点入口图标 | `public/img/icons/` | `/img/icons/<name>.svg`（品牌位图用 `.png`，如 `zenless-ui.png`） |
 | 工具 / 小游戏图标 | `public/img/tools/` | `/img/tools/<name>.webp`（工具页图标写在 `src/data/tools.ts` 的 `icon` 字段） |
+
+> 工具页新增图标（2026-12-09）：`tools/endfield-logo-maker.webp`、`endfield-baker-chat.webp`、`endfield-docmaker.webp` 均为 96×96 透明底白色标识，分别取自对应站点的 `favicon_light` / `favicon-white` / header 内联 logo；卡片图标框是 `#050505` 深色底，**必须用白色版**（黑色版在深底上看不见）。
+> 另有 `tools/zzz-toolbox.webp`（绝区零工具箱，白色对话气泡，源为项目内 `site/images/icons/Chat-Icon-Small.webp`，51×50 → 96×96）。
+> 同日新增 5 张 B 站 Toy 图标：`tools/teyvat-radio.webp`、`teyvat-tts.webp`、`komaniya.webp`、`hosiery-sim.webp`、`paimon-notes.webp`，来源是各 Toy 页面 `apple-touch-icon` 指向的 `i0.hdslb.com/bfs/static/toy/app/<toy>/icon_*_upload.png`（自带底色，非透明），sharp 按 `cover` 裁成 96×96 webp。
 | UI 交互资源（返回、关闭、加载） | `public/icon/` | `/icon/<name>.webp`（样式或组件里引用） |
 | 评论默认头像 | `public/img/comments/default-avatars/` | 由 `pnpm avatars:fetch` 生成；前台按 `comments-config.json` 的 `defaultAvatarBaseUrl` 拼接 |
 | README 演示图 | `assets/readme/` | `<img src="assets/readme/<name>.webp" …>`（相对 README 的路径，不经过构建） |

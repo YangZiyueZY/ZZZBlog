@@ -1,5 +1,5 @@
-/** 工具分类：常用工具 / AI工具（2026-12-05 按需求收敛为两个，移除「二游工具」） */
-export type ToolCategoryKey = 'utility' | 'ai'
+/** 工具分类：常用工具 / AI工具 / 二游工具（2026-12-09 按需求加回「二游工具」） */
+export type ToolCategoryKey = 'utility' | 'ai' | 'gacha'
 
 export interface ToolCategory {
   key: ToolCategoryKey
@@ -31,4 +31,8 @@ export interface ToolItem {
   authorUrl?: string
   /** 开源仓库；没有可靠依据时留空，卡片显示「待补充」且不可点击 */
   repository?: string
+  /** 开源协议（SPDX 标识，如 MIT / GPL-3.0 / MPL-2.0）；以仓库 LICENSE 为准，无法确认时留空，卡片显示「待补充」 */
+  license?: string
+  /** 是否闭源：true 时「仓库」显示「未开源」、「协议」无值时显示「闭源」，不显示「待补充」 */
+  closedSource?: boolean
 }

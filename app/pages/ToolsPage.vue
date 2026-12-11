@@ -74,7 +74,7 @@ const hostLabel = (url: string) => {
 </script>
 
 <template>
-  <DefaultLayout :title="`工具 - ${siteConfig.blogName}`" :description="`${siteConfig.blogName} 收录的常用工具与 AI 工具`">
+  <DefaultLayout :title="`工具 - ${siteConfig.blogName}`" :description="`${siteConfig.blogName} 收录的常用工具、AI 工具与二游工具`">
     <div class="tools-page">
       <header class="tools-hero">
         <span class="tools-hero-en" aria-hidden="true">TOOLS</span>
@@ -166,7 +166,14 @@ const hostLabel = (url: string) => {
                     rel="noopener noreferrer"
                     :title="tool.repository"
                   >{{ repoLabel(tool.repository) }}</ZLink>
-                  <span v-else class="tool-tag-value">待补充</span>
+                  <span v-else class="tool-tag-value">{{ tool.closedSource ? '未开源' : '待补充' }}</span>
+                </ZTag>
+              </li>
+              <li>
+                <ZTag size="small" class="tool-tag">
+                  <span class="tool-tag-key">协议</span>
+                  <span v-if="tool.license" class="tool-tag-value">{{ tool.license }}</span>
+                  <span v-else class="tool-tag-value">{{ tool.closedSource ? '闭源' : '待补充' }}</span>
                 </ZTag>
               </li>
             </ul>

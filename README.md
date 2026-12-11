@@ -84,8 +84,9 @@ v2 使用 **Vue 3 + Vite + vite-ssg** 构建：页面在构建期预渲染为静
 
 - 顶部导航新增「工具」（`/tools/`），工具从「更多」页独立成页；「更多」现在只保留友链
 - 三个分类页签（实用工具 / AI 工具 / 二游工具）用 roving tabindex：方向键 / Home / End 切换，`?tab=ai` 可深链；首屏固定按「实用工具」预渲染，挂载后再按 query 切换，避免 SSG 与 hydration 属性不一致
-- 卡片元数据集中在 `src/data/tools.ts`（类型 `src/types/tool.ts`）：名称、描述、外链、图标、作者 / 作者主页、开源仓库；没有可靠依据的字段留空，卡片显示「待补充」且不可点击。`iconPixel` 标记小尺寸位图（如 32×32 favicon），按整数倍放大并保持像素清晰
-- 版式为「索引式分类条 + 横向展陈条目」：分类条只留编号 / 名称 / 数量与一条黄色游标，条目是左图标展板、中文案与元数据、右主操作的展陈带；组件只用 zenless-ui 的 `ZLink` / `ZIcon`，样式独立在 `src/styles/tools.less`，由该页 `<style>` 引入，不污染公共的 `components.less`
+- 卡片元数据集中在 `src/data/tools.ts`（类型 `src/types/tool.ts`）：名称、描述、外链、图标、作者 / 作者主页、开源仓库、开源协议（`license`，SPDX 标识，以仓库 LICENSE 为准）、闭源标记（`closedSource`，缺仓库时显示「未开源」、缺协议时显示「闭源」）；没有可靠依据的字段留空，卡片显示「待补充」且不可点击。`iconPixel` 标记小尺寸位图（如 32×32 favicon），按整数倍放大并保持像素清晰
+- 版式：分类胶囊页签 + 卡片网格，每张卡是「图标 + 标题 / 域名 → 描述 → 作者 / 仓库 / 协议 chips → 打开工具 / 查看源码」，右上单切角、hover 时左侧黄绿竖条展开；组件只用 zenless-ui 的 `ZLink` / `ZTag` / `ZButton` / `ZIcon`，样式独立在 `src/styles/tools.less`，由该页 `<style>` 引入，不污染公共的 `components.less`
+- 二游工具（`?tab=gacha`，2026-12-09 加回）：不限定单一作品 —— 现有《明日方舟：终末地》三个（风格 LOGO 生成器、Baker AI 聊天、文档生成器）、绝区零工具箱（`yangziyuezy.github.io/ZZZTools`，AGPL-3.0，本站自己的项目）与更好的原神（BetterGI）五个 B 站 Toy（提瓦特电台、提瓦特神之嘴、狛荷屋、丝袜模拟器、派蒙的表情手账，均为闭源，卡片显示「未开源 / 闭源」）；图标取自各站自身标识或 manifest 图标，放在 `public/img/tools/`
 
 ### 站点工程
 
