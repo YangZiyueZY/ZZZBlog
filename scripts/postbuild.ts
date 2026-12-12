@@ -1,7 +1,8 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { siteConfig, withBase } from '../src/config/site'
 import { renderRss } from './rss'
+import { buildVersion } from './build-version'
 
 const root = process.cwd()
 const dist = resolve(root, 'dist')
@@ -13,6 +14,14 @@ const articles = JSON.parse(readFileSync(resolve(contentDir, 'index.json'), 'utf
 const routes = JSON.parse(readFileSync(resolve(contentDir, 'routes.json'), 'utf8')) as string[]
 
 writeFileSync(resolve(dist, 'rss.xml'), renderRss(contentDir), 'utf8')
+
+// 版本号清单：客户端每次打开都比较它和编译期常量，不一致就提示刷新。
+// 正常由 vite.config.ts 的 zzz-blog-version-json 插件在构建结束时写好
+// （同一进程、与 __APP_VERSION__ 同源）；这里只兜底，避免两步构建被拆开时缺文件。
+const versionFile = resolve(dist, 'version.json')
+if (!existsSync(versionFile)) {
+  writeFileSync(versionFile, JSON.stringify({ version: buildVersion(), builtAt: new Date().toISOString() }, null, 2) + '\n', 'utf8')
+}
 
 const sitemapUrls = routes
   .filter((route) => route !== '/' && route !== '/404/')
@@ -51,4 +60,4 @@ if (!siteConfig.base) {
 
 writeFileSync(notFoundPath, staticNotFound, 'utf8')
 
-console.log(`[postbuild] rss / sitemap / robots / .nojekyll 已生成（${articles.length} 篇文章）`)
+console.log(`[postbuild] rss / sitemap / robots / .nojekyll 已生成（${articles.length} 篇文章），版本号 ${buildVersion()}`)

@@ -1,11 +1,23 @@
 import { fileURLToPath, URL } from 'node:url'
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { hostname as osHostname } from 'node:os'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
 import { authorInfo, siteConfig, withBase } from './src/config/site.ts'
 import { renderRss } from './scripts/rss.ts'
+import { buildVersion } from './scripts/build-version.ts'
+
+/** 本次构建的版本号：同时供客户端常量与 dist/version.json 使用（见 scripts/build-version.ts） */
+const appVersion = buildVersion()
+
+/** 构建产物目录，由 configResolved 填充；用于把版本号写进 dist/version.json */
+let versionOutDir = ''
+
+/** dist/version.json 的内容（客户端只比对 version，builtAt 仅用于人肉排查） */
+const versionPayload = () =>
+  JSON.stringify({ version: appVersion, builtAt: new Date().toISOString() }, null, 2) + '\n'
 
 const contentRoutes: string[] = (() => {
   try {
@@ -77,6 +89,11 @@ export default defineConfig({
     __SITE_BASE__: JSON.stringify(siteConfig.base),
     __SITE_URL__: JSON.stringify(siteConfig.site),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    /**
+     * 本次构建的版本号。客户端拿它和运行时拉到的 /version.json 比对，
+     * 不一致就提示用户刷新（见 app/lib/version.ts）。必须与 dist/version.json 同源。
+     */
+    __APP_VERSION__: JSON.stringify(appVersion),
     // 固定时区下的日期标签，避免客户端时区不同导致 hydration 不一致
     __BUILD_DATE_LABEL__: JSON.stringify(
       new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', month: 'numeric', day: 'numeric' }).format(new Date()).replace('/', '月') + '日',
@@ -122,6 +139,48 @@ export default defineConfig({
         })
       },
     },
+    {
+      /**
+       * 开发环境提供 /version.json：与生产产物（dist/version.json）同名同结构，
+       * 让版本探测逻辑在 dev 下也能跑通。
+       * 默认返回当前构建的版本号，即「没有新版本」；验证提示条时用
+       *   VERSION_OVERRIDE=xxx pnpm dev:lan
+       * 造一个「服务端已更新」的假象（刷新页面后应弹出更新提示条）。
+       */
+      name: 'zzz-blog-version-dev',
+      apply: 'serve',
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          const pathname = req.url?.split('?')[0] ?? ''
+          if (!pathname.endsWith('/version.json')) {
+            next()
+            return
+          }
+          const version = process.env.VERSION_OVERRIDE?.trim() || appVersion
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          // 版本号用于判断「要不要刷新」，任何一层缓存留旧值都会让判断失效
+          res.setHeader('Cache-Control', 'no-store')
+          res.end(JSON.stringify({ version, builtAt: new Date().toISOString() }))
+        })
+      },
+    },
+    {
+      /**
+       * 构建结束把版本号写成 dist/version.json。
+       *
+       * 必须在这里写而不是只交给 scripts/postbuild.ts：postbuild 是另一个进程，
+       * 重新算一次版本号就可能和上面 define 注入的 __APP_VERSION__ 对不上，
+       * 客户端会立刻判定「有新版本」，形成刷新死循环。同一进程写同一个值最稳。
+       */
+      name: 'zzz-blog-version-json',
+      apply: 'build',
+      configResolved(config) {
+        versionOutDir = resolve(config.root, config.build.outDir)
+      },
+      closeBundle() {
+        writeFileSync(resolve(versionOutDir, 'version.json'), versionPayload(), 'utf8')
+      },
+    },
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
@@ -144,6 +203,17 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,webp,png,ico,svg,woff2}'],
         navigateFallback: null,
+        /**
+         * 关键：不让「目录式 URL」（/article/、/tools/ …）命中预缓存里的 index.html。
+         *
+         * workbox 的预缓存默认 directoryIndex='index.html'：访问 /ZZZBlog/article/
+         * 会被改写成 article/index.html 并直接从 Cache Storage 应答（cache-first），
+         * 于是服务端更新后，没换 SW 的客户端永远拿旧 HTML —— 这正是「托管已更新但
+         * 页面一直是旧的」的根因。置 null 后导航请求不再被预缓存拦截，落到下面
+         * navigate 的 NetworkFirst 上，普通刷新就能拿到服务端最新 HTML；
+         * HTML 仍留在预缓存里，作为离线兜底（网络超时 3 秒后回退）。
+         */
+        directoryIndex: null,
         runtimeCaching: [
           {
             urlPattern: ({ request }) => request.mode === 'navigate',

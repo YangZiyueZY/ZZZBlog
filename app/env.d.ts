@@ -2,6 +2,8 @@
 
 declare const __BUILD_TIME__: string
 declare const __BUILD_DATE_LABEL__: string
+/** 本次构建的版本号（vite.config.ts 的 define 注入，与 dist/version.json 同源） */
+declare const __APP_VERSION__: string
 
 interface ImportMetaEnv {
   /** 评论服务地址（可选，优先于 public/comments-config.json） */

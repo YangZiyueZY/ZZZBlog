@@ -2,7 +2,9 @@
 import { onMounted } from 'vue'
 import { useHead } from '@unhead/vue'
 import AppBackground from './components/AppBackground.vue'
+import UpdateBanner from './components/UpdateBanner.vue'
 import { siteConfig } from '../src/config/site'
+import { startVersionCheck } from './lib/version'
 
 useHead({
   htmlAttrs: { lang: siteConfig.lang },
@@ -29,6 +31,9 @@ const waitForImage = (img: HTMLImageElement | null, timeout = 1200) =>
   })
 
 onMounted(() => {
+  // 版本探测：托管更新后，让「本地有缓存的客户端」也能主动提示刷新（见 lib/version.ts）
+  startVersionCheck()
+
   const loader = document.getElementById('app-loader')
   if (!loader) return
   const start = performance.now()
@@ -58,6 +63,7 @@ onMounted(() => {
          100s 的 slide 动画每次从 0% 重来（大字位置突然跳走），重建本身也要重绘这块超大合成层。
          放在 RouterView 之外，整个会话只挂载一次，动画相位与合成层都保持连续。 -->
     <AppBackground />
+    <UpdateBanner />
     <RouterView :key="$route.path" />
   </div>
 </template>

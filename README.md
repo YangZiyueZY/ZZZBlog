@@ -48,7 +48,7 @@ v2 使用 **Vue 3 + Vite + vite-ssg** 构建：页面在构建期预渲染为静
 - 文章详情左侧正文、右侧目录，目录与正文滚动联动；移动端目录改为底部抽屉
 - 顶部阅读进度条、图片点击放大、代码块一键复制、上一篇 / 下一篇
 - 站内搜索：构建期注入标题与正文索引，前端即时过滤、关键词高亮、方向键选择
-- PWA：可安装、预缓存产物、页面 NetworkFirst 运行时缓存，支持离线阅读
+- PWA：可安装、预缓存产物、页面 NetworkFirst 运行时缓存，支持离线阅读；导航不再由预缓存应答（见下方「版本更新与客户端缓存」）
 - 文章分类：frontmatter `categories` 自动汇总，文章页 / 列表页各有一块可折叠分类卡，列表页支持 `?category=` 筛选
 - 浏览数：Cloudflare Worker + D1 实时统计，每次访问 +1；后台额外按访客/日期去重展示今日访客
 - 文章底部评论区：Cloudflare Workers + D1 自托管，支持回复、点赞、排序、审核与站长标识，界面沿用深色 / 酸性黄主题
@@ -247,7 +247,7 @@ export const siteConfig = {
 │   ├── data/                 # 项目 / 工具卡片静态数据与自动快照
 │   ├── styles/               # LESS 样式（Tailwind 管工具类）
 │   └── types/
-├── scripts/                  # 内容构建、RSS、项目同步、PWA 图标、评论 mock
+├── scripts/                  # 内容构建、RSS、项目同步、PWA 图标、评论 mock、构建版本号
 ├── （本地兄弟目录 admin WebUI/ 独立管理后台，不属于本仓库；GitHub 私有仓库 + Cloudflare Pages 项目 adminwebui）
 ├── （本地兄弟目录 ZZZBlogComments/ 评论 / 浏览统计 Worker + D1，不属于本仓库）
 ├── public/                   # 静态资源（img/ 目录规范见 docs/static-assets.md、图标、加载动画、comments-config.json）
@@ -289,6 +289,32 @@ SITE_URL=https://example.com SITE_BASE=/blog pnpm build
 ```
 
 > 从 GitHub Pages 迁移到根域名平台后，旧的 `/ZZZBlog/...` 链接会在根路径构建的 `404.html` 里自动去掉前缀并跳转一次，无需平台重定向规则。
+
+### 版本更新与客户端缓存
+
+**要解决的问题**：托管方已经构建完新版本，但之前打开过站点的客户端一直显示旧内容（不清缓存就不更新）。
+
+根因是 Service Worker 的预缓存：vite-plugin-pwa 默认把 `index.html`、`article/index.html` 等 HTML 也放进预缓存，并按 `directoryIndex='index.html'` 把 `/article/` 这类目录式 URL 改写成它，于是导航请求变成 **cache-first** —— 服务端换了、SW 没换，页面就永远拿旧 HTML。GitHub Pages 还会对所有文件固定下发 `cache-control: max-age=600`（且不接受仓库内的响应头配置），叠加成「部署后仍看到旧页面」。
+
+**当前方案（三层配合）**：
+
+1. **导航不吃预缓存**：`vite.config.ts` 里 `workbox.directoryIndex: null`，目录式 URL 不再命中预缓存里的 HTML，落到 `navigate` 的 NetworkFirst 上，普通刷新即可拿到服务端最新 HTML（HTML 仍留在预缓存里作离线兜底）。
+2. **版本号探测**：构建时 `scripts/build-version.ts` 产出唯一版本号（CI 取 `GITHUB_SHA` 前 12 位，本地取 git 短 SHA），一路注入编译期常量 `__APP_VERSION__`，另一路写成 `dist/version.json`。客户端（`app/lib/version.ts`）在首屏、切回标签页、bfcache 恢复与每 30 分钟拉取一次 `version.json?t=<时间戳>`（`?t=` 打穿 CDN 边缘缓存），不一致就弹出底部提示条。
+3. **确认刷新**：点「立即刷新」→ 注销所有 Service Worker → 清空 Cache Storage → 带 `?v=<版本号>` 重载，绕开 HTTP / CDN 缓存。`sessionStorage` 记录已处理版本，避免重载后再次判定不一致造成死循环。
+
+**注意**：这套逻辑跑在旧版本 JS 里，所以**第一次发布本机制时，已打开过站点的客户端仍需手动刷新一次**才会进入新逻辑。
+
+**本地怎么验**：
+
+```bash
+# 提示条样式 / 交互（dev 无 SW，验证不了缓存层）
+VERSION_OVERRIDE=demo pnpm dev:lan        # /version.json 返回 demo → 页面弹提示条
+
+# 真实的 SW + 缓存链路（必须用构建产物）
+SITE_BASE=/ZZZBlog SITE_URL=https://yangziyuezy.github.io pnpm build && pnpm preview   # :4174/ZZZBlog/
+```
+
+改一篇文章 → 重新构建 → 不硬刷，等提示条出现 → 点「立即刷新」→ 内容变新，地址栏带 `?v=`（版本对上后会自动抹掉）。
 
 ## 评论系统（Cloudflare Workers + D1）
 
