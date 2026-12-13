@@ -74,6 +74,8 @@ export interface PixivIllust {
   createDate: string
   totalView: number
   totalBookmarks: number
+  /** 评论总数（detail 的 total_comments，用于「查看评论 (N)」按钮） */
+  totalComments: number
   /** 作品说明，原文是 HTML 片段（可能为空串） */
   caption: string
   series: PixivSeries | null
@@ -127,7 +129,8 @@ function normalizeUser(raw: unknown): PixivUser {
     id: asId(record.id),
     name: asString(record.name),
     account: asString(record.account),
-    avatar: asString(profile.px_170x170),
+    // detail / 评论接口给 medium，插画接口给 px_170x170，两个都认
+    avatar: asString(profile.px_170x170) || asString(profile.medium),
   }
 }
 
@@ -195,6 +198,7 @@ export function normalizeIllust(raw: unknown): PixivIllust | null {
     createDate: asString(raw.create_date),
     totalView: asNumber(raw.total_view),
     totalBookmarks: asNumber(raw.total_bookmarks),
+    totalComments: asNumber(raw.total_comments),
     caption: asString(raw.caption),
     series: normalizeSeries(raw.series),
   }
@@ -232,4 +236,109 @@ export function normalizeIllustPage(raw: unknown): PixivIllustPage {
 export function normalizeIllustDetail(raw: unknown): PixivIllust | null {
   if (!isRecord(raw)) return null
   return normalizeIllust(raw.illust)
+}
+
+/* ===== 评论（只读） ===== */
+
+/** 评论里的用户头像走 s.pximg.net / i.pximg.net，渲染前必须过 pixivAsset() */
+export interface PixivComment {
+  id: string
+  text: string
+  /** ISO 8601 字符串 */
+  date: string
+  user: PixivUser
+  hasReplies: boolean
+}
+
+export interface PixivCommentPage {
+  comments: PixivComment[]
+  nextUrl: string | null
+}
+
+/** 评论作者头像：medium 是 App API 常用字段，px_170x170 是 detail 的字段，两者都认 */
+export function normalizeComment(raw: unknown): PixivComment | null {
+  if (!isRecord(raw)) return null
+  const id = asId(raw.id)
+  const text = asString(raw.comment)
+  if (!id || !text) return null
+  return {
+    id,
+    text,
+    date: asString(raw.date),
+    user: normalizeUser(raw.user),
+    hasReplies: raw.has_replies === true,
+  }
+}
+
+/** { comments, next_url } → 评论页（/v3/illust/comments） */
+export function normalizeCommentPage(raw: unknown): PixivCommentPage {
+  const record = isRecord(raw) ? raw : {}
+  const list = Array.isArray(record.comments) ? record.comments : []
+  const comments: PixivComment[] = []
+  for (const entry of list) {
+    const comment = normalizeComment(entry)
+    if (comment) comments.push(comment)
+  }
+  return { comments, nextUrl: asString(record.next_url) || null }
+}
+
+/* ===== 用户主页 ===== */
+
+export interface PixivUserStats {
+  illusts: number
+  manga: number
+  novels: number
+  /** 关注数（Pixiv 不公开粉丝数） */
+  following: number
+  /** 公开收藏数 */
+  bookmarksPublic: number
+}
+
+/** 归一化后的用户资料（/v1/user/detail） */
+export interface PixivUserProfile {
+  id: string
+  name: string
+  account: string
+  avatar: string
+  /** 主页背景图，可能为空 */
+  background: string
+  /** 个人简介 */
+  bio: string
+  webpage: string
+  twitter: string
+  region: string
+  birth: string
+  job: string
+  isPremium: boolean
+  stats: PixivUserStats
+}
+
+/** { user, profile } → 用户资料 */
+export function normalizeUserProfile(raw: unknown): PixivUserProfile | null {
+  if (!isRecord(raw)) return null
+  const user = isRecord(raw.user) ? raw.user : {}
+  const id = asId(user.id)
+  if (!id) return null
+  const profile = isRecord(raw.profile) ? raw.profile : {}
+  return {
+    id,
+    name: asString(user.name),
+    account: asString(user.account),
+    avatar: asString(isRecord(user.profile_image_urls) ? user.profile_image_urls.medium : ''),
+    background: asString(profile.background_image_url),
+    bio: asString(user.comment),
+    webpage: asString(profile.webpage),
+    twitter: asString(profile.twitter_url),
+    region: asString(profile.region),
+    birth: asString(profile.birth),
+    job: asString(profile.job),
+    isPremium: profile.is_premium === true,
+    stats: {
+      illusts: asNumber(profile.total_illusts),
+      manga: asNumber(profile.total_manga),
+      novels: asNumber(profile.total_novels),
+      following: asNumber(profile.total_follow_users),
+      bookmarksPublic: asNumber(profile.total_illust_bookmarks_public),
+    },
+  }
 }

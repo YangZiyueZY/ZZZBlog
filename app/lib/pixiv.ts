@@ -1,6 +1,17 @@
 import { withBase } from '../../src/config/site'
-import type { PixivIllust, PixivIllustPage, PixivImageSize } from '../../src/types/pixiv'
-import { normalizeIllustDetail, normalizeIllustPage } from '../../src/types/pixiv'
+import type {
+  PixivCommentPage,
+  PixivIllust,
+  PixivIllustPage,
+  PixivImageSize,
+  PixivUserProfile,
+} from '../../src/types/pixiv'
+import {
+  normalizeCommentPage,
+  normalizeIllustDetail,
+  normalizeIllustPage,
+  normalizeUserProfile,
+} from '../../src/types/pixiv'
 
 /**
  * Pixiv 页签数据层：pixiv-app-api（经 papi 反代）的只读客户端。
@@ -486,6 +497,20 @@ export function pixivImage(url: string, size: PixivImageSize = 'thumb'): string 
   return `${runtimeImageBase}/${PIXIV_IMAGE_HOST}${pathname}${parsed.search}${parsed.hash}`
 }
 
+/** 头像 / 主页背景等「没有尺寸段」的 pximg 资源：只换域名，路径原样保留 */
+export function pixivAsset(url: string): string {
+  if (!url) return ''
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    return url
+  }
+  const host = parsed.hostname.toLowerCase()
+  if (host !== PIXIV_IMAGE_HOST && host !== 's.pximg.net') return url
+  return `${runtimeImageBase}/${host}${parsed.pathname}${parsed.search}${parsed.hash}`
+}
+
 /* ===== 便捷封装（归一化后的数据） ===== */
 
 /** 拉取作品列表（榜单 / 搜索 / 推荐 / 相关作品）并归一化 */
@@ -509,8 +534,58 @@ export async function loadIllustDetail(
   return normalizeIllustDetail(raw)
 }
 
+/** 作品评论（只读，/v3/illust/comments）：offset 翻页，不做本地缓存，保证看到最新评论 */
+export async function loadIllustComments(
+  illustId: string,
+  options: PixivJsonOptions & { offset?: number } = {},
+): Promise<PixivCommentPage> {
+  const id = illustId.trim()
+  if (!id) return { comments: [], nextUrl: null }
+  const raw = await pixivJson<unknown>(
+    '/v3/illust/comments',
+    { illust_id: id, offset: options.offset ?? undefined },
+    options,
+  )
+  return normalizeCommentPage(raw)
+}
+
+/** 用户资料（/v1/user/detail），模块级缓存 10 分钟，避免反复点头像打接口 */
+const userProfileCache = new Map<string, { data: PixivUserProfile; savedAt: number }>()
+const USER_PROFILE_TTL = 10 * 60 * 1000
+
+export async function loadUserProfile(
+  userId: string,
+  options: PixivJsonOptions = {},
+): Promise<PixivUserProfile | null> {
+  const id = userId.trim()
+  if (!id) return null
+  const cached = userProfileCache.get(id)
+  if (!options.refresh && cached && Date.now() - cached.savedAt < USER_PROFILE_TTL) return cached.data
+  const raw = await pixivJson<unknown>('/v1/user/detail', { user_id: id }, options)
+  const profile = normalizeUserProfile(raw)
+  if (profile) userProfileCache.set(id, { data: profile, savedAt: Date.now() })
+  return profile
+}
+
+/** 用户作品（/v1/user/illusts）：type=illust|manga，offset 翻页；首屏不做缓存 */
+export async function loadUserIllusts(
+  userId: string,
+  type: 'illust' | 'manga',
+  options: PixivJsonOptions & { offset?: number } = {},
+): Promise<PixivIllustPage> {
+  const id = userId.trim()
+  if (!id) return { illusts: [], nextUrl: null }
+  const raw = await pixivJson<unknown>(
+    '/v1/user/illusts',
+    { user_id: id, type, offset: options.offset ?? undefined },
+    options,
+  )
+  return normalizeIllustPage(raw)
+}
+
 /** 清空本页签的所有本地缓存（管理端改配置 / 强制刷新时用） */
 export function clearPixivCache(): void {
+  userProfileCache.clear()
   if (typeof window === 'undefined') return
   try {
     const keys: string[] = []

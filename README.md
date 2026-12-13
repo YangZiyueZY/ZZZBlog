@@ -85,6 +85,9 @@ v2 使用 **Vue 3 + Vite + vite-ssg** 构建：页面在构建期预渲染为静
 - 入口 `/entertainment/?tab=pixiv`，深链 `?view=illust|manga&id=&q=`；只做插画 / 漫画，不做小说
 - 数据链路：浏览器 → `papi.sumuxi.cfd/pixiv-app-api/*`（papi 在边缘注入 Bearer，token 不进前端）→ Pixiv；图片统一重写到 `pixiv.ailian.kdns.fr`
 - 功能：插画日 / 周榜与推荐、漫画推荐、搜索、详情多页、相关作品；骨架 / 空态 / 错误态与 Cos 画廊同一套语言
+- 详情：桌面 / 平板左图右信息、相关作品在下；移动端单列且大图随页面滚动；点击大图进入灯箱（← → 翻页、Esc 关闭）
+- 作者与评论：详情右侧作者卡带头像 / 昵称，点击进用户主页；右侧「评论 N」按钮弹出只读评论弹窗（`/v3/illust/comments`，不能站内发布），评论者头像可点进用户主页
+- 用户主页：资料（头像 / 简介 / 统计 / 主页背景）+ 插画 / 漫画作品网格；深链 `?tab=pixiv&user=<id>`，作品详情叠在其上
 - 配置：admin <https://admin.sumuxi.cfd/> 的「Pixiv 配置」页（总开关 / API / 图片基址 / refresh token / R18），存在 comments Worker 的 D1
 - 缓存：首屏 feed 30 分钟、详情与相关作品 6 小时（localStorage，键 `zzzblog:pixiv:v1:*`）
 

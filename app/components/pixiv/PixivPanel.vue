@@ -10,6 +10,7 @@ import { cosToast, showCosToast } from '../../lib/cosToast'
 import { isR18 } from './format'
 import PixivCard from './PixivCard.vue'
 import PixivDetail from './PixivDetail.vue'
+import PixivUser from './PixivUser.vue'
 
 /**
  * Pixiv 页签面板（娱乐页第四页签，由页面 defineAsyncComponent 懒加载，无 props）。
@@ -89,6 +90,10 @@ const detailBlocked = ref(false)
 const relatedItems = ref<PixivIllust[]>([])
 const relatedStatus = ref<LoadState>('loading')
 const relatedError = ref('')
+
+/* ===== 用户主页（浮在面板之上、作品详情之下） ===== */
+const userOpen = ref(false)
+const userId = ref('')
 
 /* ===== 请求控制 ===== */
 let feedSeq = 0
@@ -324,6 +329,24 @@ function retryRelated() {
   void loadRelated(detailId.value, relatedController.signal, seq)
 }
 
+/* ===== 用户主页 ===== */
+function openUser(id: string, options: { sync?: boolean } = {}) {
+  const target = String(id || '').trim()
+  if (!target) return
+  // 从详情 / 评论区进入用户页：先收起详情，用户页在详情层下方
+  if (detailOpen.value) closeDetail()
+  userOpen.value = true
+  userId.value = target
+  if (options.sync !== false) syncUrl()
+}
+
+function closeUser() {
+  if (!userOpen.value) return
+  userOpen.value = false
+  userId.value = ''
+  syncUrl()
+}
+
 function closeDetail() {
   if (!detailOpen.value) return
   detailOpen.value = false
@@ -402,12 +425,13 @@ function scrollToPanel() {
 
 /* ===== 深链 ↔ URL ===== */
 function readQuery() {
-  if (typeof window === 'undefined') return { view: '', id: '', q: '' }
+  if (typeof window === 'undefined') return { view: '', id: '', q: '', user: '' }
   const params = new URLSearchParams(window.location.search)
   return {
     view: (params.get('view') ?? '').trim(),
     id: (params.get('id') ?? '').trim(),
     q: (params.get('q') ?? '').trim(),
+    user: (params.get('user') ?? '').trim(),
   }
 }
 
@@ -420,6 +444,8 @@ function syncUrl() {
   else url.searchParams.delete('q')
   if (detailOpen.value && detailId.value) url.searchParams.set('id', detailId.value)
   else url.searchParams.delete('id')
+  if (userOpen.value && userId.value) url.searchParams.set('user', userId.value)
+  else url.searchParams.delete('user')
   window.history.replaceState(window.history.state, '', url)
 }
 
@@ -472,8 +498,11 @@ onMounted(() => {
     mode.value = 'illust'
   }
   const initialId = params.id
+  const initialUser = params.user
   void boot().then(() => {
-    if (initialId && !disabled.value) void openDetail(initialId)
+    if (disabled.value) return
+    if (initialUser) openUser(initialUser, { sync: false })
+    if (initialId) void openDetail(initialId)
   })
 })
 
@@ -488,6 +517,8 @@ onBeforeUnmount(() => {
   detailController = null
   relatedController?.abort()
   relatedController = null
+  userOpen.value = false
+  userId.value = ''
   feedSeq += 1
   detailSeq += 1
   relatedSeq += 1
@@ -674,6 +705,15 @@ const emptyNote = computed(() => {
       @select="openDetail"
       @retry="retryDetail"
       @retry-related="retryRelated"
+      @open-user="openUser"
+    />
+
+    <PixivUser
+      v-if="userOpen"
+      :user-id="userId"
+      :paused="detailOpen"
+      @close="closeUser"
+      @select="openDetail"
     />
 
     <Transition name="pxv-toast">
