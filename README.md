@@ -67,7 +67,7 @@ v2 使用 **Vue 3 + Vite + vite-ssg** 构建：页面在构建期预渲染为静
 
 ### 娱乐 · Cos 画廊（第三页签）
 
-- 数据来自 [CosGallery](https://github.com/YangZiyueZY/CosGallery) 的公开只读 API（`/api/meta` + `/api/feed`）：三家社区（米游社 / 森空岛 / 库街区）× 各自游戏 × 热门 / 最新 / 日榜等来源
+- 数据来自 [CosGallery](https://github.com/YangZiyueZY/CosGallery) 的公开只读 API（`/api/meta` + `/api/feed`）：五家社区（米游社 / 森空岛 / 库街区 / HoYoLAB / X）× 各自游戏 × 热门 / 最新 / 日榜 / Cos 话题等来源
 - 客户端直连：dev / preview 走 vite 代理 `/cos-api`（同源，绕开跨域），生产直连 `https://cos.ailian.kdns.fr`（可用 `VITE_COS_API_BASE` 覆盖）；接口无鉴权、只读
 - 组件按需加载：`defineAsyncComponent`，首次 hover / focus / 点击「Cos画廊」页签才下载组件与数据
 - 筛选栏（数据源 / 游戏 / 榜单，整块可折叠）：细边框面板 + 等宽 kicker + 文字页签（激活项白字 + 2px 酸性黄下划线），刻意与顶部「游戏 / 二游资讯 / Cos画廊」的胶囊页签区分；roving tabindex + 方向键 / Home / End；只列 `/api/meta` 里真实支持的来源，需要 keyword 的 `search` 本版不呈现

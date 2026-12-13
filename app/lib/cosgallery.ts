@@ -43,7 +43,8 @@ const REQUEST_TIMEOUT = 12000
 /** /api/meta 本地缓存有效期：24 小时 */
 const META_CACHE_TTL = 24 * 60 * 60 * 1000
 /** /api/meta 缓存键：zzzblog:cos-gallery:v1:meta */
-const META_CACHE_KEY = `${COS_CACHE_PREFIX}:meta`
+// v2：上游新增 HoYoLAB / X 两个 provider，旧 meta 缓存必须失效重拉
+const META_CACHE_KEY = `${COS_CACHE_PREFIX}:meta:v2`
 /** 首屏 feed 缓存键后缀：zzzblog:cos-gallery:v1:feed:<provider|game|source> */
 const FEED_CACHE_PATH = ':feed:'
 /** 默认缩略图宽度 */
@@ -60,13 +61,17 @@ const THUMB_HOSTS = new Set([
   'upload-bbs.miyoushe.com',
   'upload-bbs.mihoyo.com',
   'prod-alicdn-community.kurobbs.com',
+  // HoYoLAB 图床同样支持 x-oss-process（实测 75KB → 45KB）
+  'upload-os-bbs.hoyolab.com',
 ])
 const THUMB_PROCESS_KEY = 'x-oss-process='
-/** 来源色点：米游社黄 / 森空岛绿 / 库街区蓝 */
+/** 来源色点：米游社黄 / 森空岛绿 / 库街区蓝 / HoYoLAB 青 / X 浅灰 */
 const PROVIDER_ACCENTS: Record<string, string> = {
   miyoushe: '#f1d801',
   skland: '#6bbd00',
   kuro: '#4663fd',
+  hoyolab: '#4cc2ff',
+  x: '#e7e9ea',
 }
 const FALLBACK_ACCENT = '#f1d801'
 
@@ -583,11 +588,28 @@ export async function loadCosFeed(params: {
 }
 
 /** 原图 → 640w webp 缩略图（仅白名单 CDN 主机支持 x-oss-process） */
+/**
+ * X（Twitter）媒体：直连 pbs.twimg.com 或经 X-Proxy 的 /media/pbs.twimg.com/ 路径。
+ * 列表缩略图把 `name=large` 换成 `name=small`（上游同策略），灯箱仍用原图 URL。
+ */
+function isXMediaUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url)
+    if (parsed.hostname.toLowerCase() === 'pbs.twimg.com') return true
+    return parsed.pathname.includes('/media/pbs.twimg.com/')
+  } catch {
+    return false
+  }
+}
+
 export function thumbUrl(url: string, width?: number): string {
   if (!url) return ''
-  if (!THUMB_HOSTS.has(hostOf(url))) return url
   const requested = typeof width === 'number' && Number.isFinite(width) ? width : THUMB_WIDTH
   const target = Math.max(1, Math.round(requested))
+  if (isXMediaUrl(url) && target <= 720) {
+    return url.replace(/([?&])name=[^&#]*/, '$1name=small')
+  }
+  if (!THUMB_HOSTS.has(hostOf(url))) return url
   return withOssProcess(url, `image/resize,w_${target}/format,webp`)
 }
 
@@ -643,7 +665,7 @@ export function formatCosTime(createdAt: number): string {
   return date.getFullYear() === now.getFullYear() ? monthDay : `${date.getFullYear()}-${monthDay}`
 }
 
-/** 来源色点：米游社黄 / 森空岛绿 / 库街区蓝 */
+/** 来源色点：米游社黄 / 森空岛绿 / 库街区蓝 / HoYoLAB 青 / X 浅灰 */
 export function providerAccent(providerId: string): string {
   return PROVIDER_ACCENTS[providerId] ?? FALLBACK_ACCENT
 }

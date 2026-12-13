@@ -8,7 +8,7 @@
  */
 
 /** 数据源（三家社区） */
-export type CosProviderId = 'miyoushe' | 'skland' | 'kuro'
+export type CosProviderId = 'miyoushe' | 'skland' | 'kuro' | 'hoyolab' | 'x'
 
 /** 单个来源（热门/最新/日榜/周榜/月榜/精品/搜索） */
 export interface CosSourceMeta {
@@ -128,7 +128,7 @@ export interface CosViewerItem {
   author: string
   post_id: string
   post_url: string
-  /** 数据源 id（miyoushe / skland / kuro） */
+  /** 数据源 id（miyoushe / skland / kuro / hoyolab / x） */
   provider: string
   /** 数据源展示名（米游社 / 森空岛 / 库街区） */
   providerName: string
