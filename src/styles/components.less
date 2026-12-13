@@ -2486,24 +2486,25 @@
     margin-top: 1.4rem;
   }
 
+  /* 四个页签（游戏 / 二游资讯 / Cos画廊 / Pixiv）要一起装进 100% - 1.5rem */
   .ent-tab {
-    width: 7rem;
+    width: 5.25rem;
 
     .bg {
-      width: 7.5rem;
+      width: 5.75rem;
     }
   }
 }
 
-/* 三个页签（游戏 / 二游资讯 / Cos画廊）在 320~379px 会超宽：
+/* 四个页签在 320~379px 会超宽：
    不引入 overflow（那会把活跃态高亮胶囊的上下外溢裁成平口，桌面/常规手机也会变样），
-   而是只在窄屏把页签收窄，让胶囊天然装得下（320px：3 × 6rem + 边框 = 294px ≤ 296px 可用宽度）。 */
+   而是只在窄屏把页签收窄，让胶囊天然装得下（320px：4 × 4.5rem + 边框 = 294px ≤ 296px 可用宽度）。 */
 @media (max-width: 379px) {
   .ent-tab {
-    width: 6rem;
+    width: 4.5rem;
 
     .bg {
-      width: 6.5rem;
+      width: 5rem;
     }
   }
 }

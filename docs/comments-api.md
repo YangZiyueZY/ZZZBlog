@@ -140,6 +140,13 @@ Query：`post_slug`（必填）、`page`（默认 1）、`limit`（默认 10，1
 - `DELETE /api/admin/views?post_slug=article-1` → `{ ok: true, deleted: 1 }`，同时清除该文章的访客去重记录。
 - 鉴权失败 401 `unauthorized`，使用常量时间比较。
 
+### Pixiv 配置（2026-12-13）
+
+- `GET /api/pixiv/config` → `{ enabled, apiBase, imageBase, allowR18 }`，公开、无 token。
+- `GET/PUT /api/admin/pixiv-config`（Bearer）：GET 返回 `{ enabled, apiBase, imageBase, allowR18, hasRefreshToken, refreshTokenHint, updatedAt }`；
+  PUT 接受 `{ enabled?, apiBase?, imageBase?, allowR18?, refreshToken?, clearRefreshToken? }`，`refreshToken` 留空表示不修改，明文永不返回。
+- `GET /api/internal/pixiv-config`（`X-Internal-Key`）：仅供 papi 拉取，含明文 token；未配置密钥 503，密钥错误 401。
+
 ## CORS
 
 - 允许来源来自 `ALLOWED_ORIGINS`（逗号分隔，支持 `*`）；请求带 `Origin` 且不在白名单 → 403 `origin_denied`。

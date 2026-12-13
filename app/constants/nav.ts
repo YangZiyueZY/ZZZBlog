@@ -11,8 +11,8 @@ export const navList: NavItem[] = [
   { title: '更多', href: '/about/' },
 ]
 
-/** 娱乐页的页签（游戏 / 二游资讯 / Cos 画廊） */
-export type EntertainmentTabKey = 'games' | 'news' | 'cos'
+/** 娱乐页的页签（游戏 / 二游资讯 / Cos 画廊 / Pixiv） */
+export type EntertainmentTabKey = 'games' | 'news' | 'cos' | 'pixiv'
 
 export interface EntertainmentTab {
   key: EntertainmentTabKey
@@ -23,4 +23,5 @@ export const entertainmentTabs: EntertainmentTab[] = [
   { key: 'games', title: '游戏' },
   { key: 'news', title: '二游资讯' },
   { key: 'cos', title: 'Cos画廊' },
+  { key: 'pixiv', title: 'Pixiv' },
 ]

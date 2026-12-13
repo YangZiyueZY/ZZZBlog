@@ -1,0 +1,1716 @@
+/* =========================================================
+   Pixiv 页签（娱乐页第四页签）
+   数据：papi 代理的 pixiv-app-api v1/v2（榜单 / 推荐 / 搜索 / 详情 / 相关）
+   本文件是面板 + 卡片 + 详情 + 相关作品的**全部**样式（单文件，类名统一 .pxv- 前缀）。
+   设计语言与 Cos 画廊同一套工业化暗色：黑底 #0b0b0b / #333 描边 / 酸性黄 #f1d801
+   / 绿 #6bbd00 / 斜体 900 标题 / // kicker / 胶囊页签。
+   约束：只写本页签自己的类名（不复用 Cos 画廊的选择器）、不改 components.less / cos*.less；
+   动画只复用全局既有 keyframes（zzz-loading-loop、news-spin、news-shimmer），
+   本文件不新增任何 @keyframes。
+   ========================================================= */
+
+.pxv-panel {
+  margin-top: 0.35rem;
+}
+
+/* ===== 工具条 ===== */
+.pxv-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.8rem;
+  margin-top: 1.3rem;
+}
+
+/* 模式：分段胶囊（插画 / 漫画），激活黄底黑字 */
+.pxv-modes {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  padding: 2px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid #333;
+  border-radius: 2rem;
+}
+
+.pxv-mode {
+  padding: 0.34rem 0.95rem;
+  color: #9a9a9a;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.2;
+  background: none;
+  border: none;
+  border-radius: 2rem;
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease;
+
+  &:hover {
+    color: #fff;
+    background: rgba(241, 216, 1, 0.08);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+
+  &.is-active {
+    color: #080808;
+    background: #f1d801;
+  }
+
+  &.is-active:hover {
+    color: #080808;
+    background: #ffe94a;
+  }
+}
+
+/* ===== 搜索框：细边框胶囊，focus-within 点亮黄边 ===== */
+.pxv-search {
+  display: flex;
+  flex: 1 1 14rem;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  height: 2.15rem;
+  padding: 0 0.35rem 0 0.7rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid #333;
+  border-radius: 2rem;
+  transition: border-color 0.18s ease, background 0.18s ease;
+
+  &:focus-within {
+    background: rgba(241, 216, 1, 0.06);
+    border-color: #f1d801;
+  }
+}
+
+.pxv-search-icon {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex-shrink: 0;
+  color: #7d7d7d;
+}
+
+.pxv-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  color: #f2f2f2;
+  font-family: inherit;
+  font-size: 0.78rem;
+  background: none;
+  border: none;
+  outline: none;
+
+  &::placeholder {
+    color: #6f6f6f;
+  }
+
+  /* 去掉 WebKit 自带的清除按钮，统一用 .pxv-search-clear */
+  &::-webkit-search-cancel-button {
+    display: none;
+    -webkit-appearance: none;
+  }
+}
+
+.pxv-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  padding: 0;
+  color: #8a8a8a;
+  font-family: inherit;
+  font-size: 0.95rem;
+  line-height: 1;
+  background: none;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease;
+
+  &:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+}
+
+.pxv-search-submit {
+  flex-shrink: 0;
+  padding: 0.3rem 0.85rem;
+  color: #080808;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-style: italic;
+  font-weight: 900;
+  background: #f1d801;
+  border: none;
+  border-radius: 2rem;
+  cursor: pointer;
+  transition: background 0.18s ease, opacity 0.18s ease;
+
+  &:hover:not(:disabled) {
+    background: #ffe94a;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #6bbd00;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+/* ===== 右侧工具：榜单周期 + 刷新 ===== */
+.pxv-tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.pxv-terms {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid #333;
+  border-radius: 2rem;
+}
+
+.pxv-term {
+  padding: 0.26rem 0.7rem;
+  color: #8a8a8a;
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.2;
+  background: none;
+  border: none;
+  border-radius: 2rem;
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease;
+
+  &:hover {
+    color: #fff;
+    background: rgba(241, 216, 1, 0.08);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+
+  &.is-active {
+    color: #f1d801;
+    background: rgba(241, 216, 1, 0.13);
+  }
+}
+
+.pxv-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.36rem 0.85rem;
+  color: #cfcac2;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: bold;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid #333;
+  border-radius: 2rem;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+
+  svg {
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+
+  &:hover:not(:disabled) {
+    color: #fff;
+    background: rgba(241, 216, 1, 0.08);
+    border-color: #f1d801;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: progress;
+  }
+
+  /* 复用 news.less 的旋转关键帧，不另建一份 */
+  &.is-spinning svg {
+    animation: news-spin 0.9s linear infinite;
+  }
+}
+
+/* 状态行：绿点 + 当前模式 / 数量 / 更新时间 */
+.pxv-stat {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.7rem 0 0;
+  color: #8f8f8f;
+  font-size: 0.74rem;
+
+  &::before {
+    content: '';
+    width: 0.4rem;
+    height: 0.4rem;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #6bbd00;
+    box-shadow: 0 0 0 3px rgba(107, 189, 0, 0.14);
+  }
+}
+
+/* ===== 轻提示（翻页失败等，不占整态） ===== */
+.pxv-notice {
+  margin-top: 0.9rem;
+  padding: 0.6rem 0.85rem;
+  color: #d8d5cf;
+  font-size: 0.76rem;
+  line-height: 1.6;
+  background: rgba(241, 216, 1, 0.07);
+  border-left: 3px solid #f1d801;
+  border-radius: 0.3rem;
+}
+
+/* ===== 瀑布流网格（配合 useCardMasonry 的 grid-auto-rows） ===== */
+.pxv-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 4px;
+  align-items: start;
+  gap: 1.1rem;
+  margin-top: 1.2rem;
+}
+
+/* ===== 分页 / 到底 ===== */
+.pxv-sentinel {
+  height: 1px;
+  margin-top: 0.6rem;
+}
+
+.pxv-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  margin-top: 1.1rem;
+  color: #8a8a8a;
+  font-size: 0.7rem;
+}
+
+/* 细条提示里的雪碧图：缩小塞进 1rem 方块（同一份 zzz-loading） */
+.pxv-more-anim {
+  position: relative;
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  overflow: hidden;
+
+  .cover-loading-anim {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    min-width: 110px;
+    min-height: 150px;
+    background: var(--icon-zzz-loading) no-repeat;
+    background-position: 0 6px;
+    filter: invert(1);
+    transform: translate(-50%, -50%) scale(0.12);
+    animation: zzz-loading-loop 0.5s steps(30) infinite;
+  }
+}
+
+.pxv-loadmore {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  margin-top: 1.2rem;
+
+  button {
+    padding: 0.45rem 1.2rem;
+    color: #cfcac2;
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-style: italic;
+    font-weight: 800;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid #333;
+    border-radius: 2rem;
+    cursor: pointer;
+    transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+
+    &:hover {
+      color: #fff;
+      background: rgba(241, 216, 1, 0.08);
+      border-color: #f1d801;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #f1d801;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.pxv-loadmore-hint {
+  color: #7d7d7d;
+  font-size: 0.66rem;
+}
+
+.pxv-end {
+  margin-top: 1.3rem;
+  text-align: center;
+}
+
+.pxv-end-kicker {
+  margin: 0;
+  color: #f1d801;
+  font-size: 0.66rem;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+}
+
+.pxv-end-desc {
+  margin: 0.35rem 0 0;
+  color: #7d7d7d;
+  font-size: 0.7rem;
+  line-height: 1.6;
+}
+
+/* ===== 空态 / 错误态块 ===== */
+.pxv-state {
+  margin-top: 1.5rem;
+  padding: 2.6rem 1.2rem;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px dashed #333;
+  border-radius: 1rem;
+
+  button {
+    margin-top: 1.1rem;
+    padding: 0.55rem 1.3rem;
+    color: #080808;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-style: italic;
+    font-weight: 900;
+    background: #f1d801;
+    border: none;
+    border-radius: 0.4rem 1rem 0.4rem 1rem;
+    cursor: pointer;
+    transition: background 0.18s ease, transform 0.18s ease;
+
+    &:hover:not(:disabled) {
+      background: #ffe94a;
+      transform: translateY(-1px);
+    }
+
+    &:focus-visible {
+      outline: 2px solid #6bbd00;
+      outline-offset: 3px;
+    }
+  }
+}
+
+.pxv-state-title {
+  margin: 0;
+  color: #fff;
+  font-size: 1rem;
+  font-style: italic;
+  font-weight: 800;
+}
+
+.pxv-state-desc {
+  max-width: 34rem;
+  margin: 0.5rem auto 0;
+  color: #8a8a8a;
+  font-size: 0.8rem;
+  line-height: 1.7;
+  word-break: break-word;
+}
+
+.pxv-state-meta {
+  max-width: 34rem;
+  margin: 0.35rem auto 0;
+  color: #6f6f6f;
+  font-size: 0.68rem;
+  word-break: break-all;
+}
+
+/* ===== 首屏骨架（8 张，与卡片同比例 3:4） ===== */
+.pxv-skeleton {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.1rem;
+  margin-top: 1.2rem;
+}
+
+.pxv-skeleton-card {
+  overflow: hidden;
+  background: #101010;
+  border: 1px solid #242424;
+  border-radius: 0.9rem;
+}
+
+.pxv-skeleton-cover {
+  aspect-ratio: 3 / 4;
+  background: #141414;
+}
+
+.pxv-skeleton-line {
+  height: 0.68rem;
+  margin: 0.6rem 0.7rem;
+  border-radius: 0.3rem;
+
+  &--title {
+    width: 66%;
+    height: 0.8rem;
+    margin-bottom: 0;
+  }
+
+  &--short {
+    width: 42%;
+    margin-top: 0.45rem;
+    margin-bottom: 0.7rem;
+  }
+}
+
+.pxv-skeleton-cover,
+.pxv-skeleton-line {
+  /* 复用 news.less 的流光关键帧，不另建一份 */
+  background-image: linear-gradient(90deg, #151515 0%, #1f1f1f 50%, #151515 100%);
+  background-size: 24rem 100%;
+  animation: news-shimmer 1.4s linear infinite;
+}
+
+/* =========================================================
+   单作品卡片
+   ========================================================= */
+
+.pxv-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  background: #0b0b0b;
+  border: 1px solid #333;
+  border-radius: 0.9rem;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover,
+  &:focus-within {
+    border-color: #f1d801;
+    transform: translateY(-2px);
+    box-shadow: 0 0.7rem 1.7rem rgba(0, 0, 0, 0.5);
+
+    .pxv-card-title {
+      color: #f1d801;
+    }
+  }
+}
+
+/* 封面盒子：比例由作品宽高预设（内联 aspect-ratio），图片加载不影响排版 */
+.pxv-card-cover {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 4rem;
+  overflow: hidden;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.04), transparent 60%),
+    #141414;
+  cursor: zoom-in;
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: -2px;
+  }
+
+  img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  &:hover img {
+    transform: scale(1.03);
+  }
+
+  &.is-loaded img {
+    opacity: 1;
+  }
+
+  /* 与 Cos 卡片同一张雪碧图、同一个缩放与关键帧 */
+  .cover-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .cover-loading-anim {
+    min-width: 110px;
+    min-height: 150px;
+    background: var(--icon-zzz-loading) no-repeat;
+    background-position: 0 6px;
+    filter: invert(1);
+    transform: scale(0.62);
+    animation: zzz-loading-loop 0.5s steps(30) infinite;
+  }
+
+  &.is-loaded .cover-loading,
+  &.is-broken .cover-loading {
+    display: none;
+  }
+}
+
+/* 封面加载失败的降级占位：斜纹底 + // 标记 */
+.pxv-card-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0 5px, transparent 5px 11px),
+    radial-gradient(circle at 50% 35%, rgba(241, 216, 1, 0.1), #0b0b0b 72%);
+}
+
+.pxv-card-fallback-mark {
+  color: #f1d801;
+  font-size: 1.1rem;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.pxv-card-fallback-note {
+  color: #8a8a8a;
+  font-size: 0.56rem;
+  letter-spacing: 0.14em;
+}
+
+/* 角标：R-18 红 / 页数黑底黄字，固定在封面左上与右上 */
+.pxv-badge {
+  position: absolute;
+  top: 0.4rem;
+  z-index: 2;
+  padding: 0.1rem 0.32rem;
+  font-family: inherit;
+  font-size: 0.56rem;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  border-radius: 0.25rem;
+  pointer-events: none;
+}
+
+.pxv-badge--r18 {
+  right: 0.4rem;
+  color: #fff;
+  background: rgba(214, 45, 45, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+.pxv-badge--pages {
+  left: 0.4rem;
+  color: #f1d801;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(241, 216, 1, 0.5);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== 卡底信息 ===== */
+.pxv-card-body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.28rem;
+  padding: 0.6rem 0.7rem 0.7rem;
+}
+
+/* 标题当按钮用（整卡没有别的可点区域，用按钮保证键盘可达） */
+.pxv-card-title {
+  display: -webkit-box;
+  overflow: hidden;
+  padding: 0;
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.45;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+  word-break: break-word;
+  transition: color 0.18s ease;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+
+  &:hover {
+    color: #f1d801;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+    border-radius: 0.2rem;
+  }
+}
+
+.pxv-card-meta {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 0.2rem;
+  color: #8a8a8a;
+  font-size: 0.62rem;
+}
+
+.pxv-card-author {
+  overflow: hidden;
+  color: #8a8a8a;
+  text-decoration: none;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: color 0.18s ease;
+
+  &:hover {
+    color: #6bbd00;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+    border-radius: 0.2rem;
+  }
+}
+
+.pxv-card-sep {
+  color: #4a4a4a;
+}
+
+.pxv-card-stats {
+  margin: 0;
+  color: #7d7d7d;
+  font-size: 0.6rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pxv-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0.1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pxv-card-tag {
+  max-width: 8rem;
+  overflow: hidden;
+  padding: 0.05rem 0.35rem;
+  color: #9a9a9a;
+  font-size: 0.58rem;
+  line-height: 1.6;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid #2c2c2c;
+  border-radius: 2rem;
+}
+
+.pxv-card-src {
+  align-self: flex-start;
+  margin-top: 0.1rem;
+  color: #6f6f6f;
+  font-size: 0.58rem;
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  transition: color 0.18s ease;
+
+  &:hover {
+    color: #f1d801;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+    border-radius: 0.2rem;
+  }
+}
+
+/* =========================================================
+   作品详情（全屏层，Teleport 到 body，z-index 压过固定头部）
+   ========================================================= */
+
+.pxv-detail {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #fff;
+  background: rgba(3, 3, 3, 0.96);
+  backdrop-filter: blur(10px);
+}
+
+/* ===== 顶栏 ===== */
+.pxv-detail-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem 1rem;
+  padding: 0.7rem 1rem;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.pxv-detail-bar--top {
+  border-bottom: 1px solid #1e1e1e;
+}
+
+.pxv-detail-kicker {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  color: #8a8a8a;
+  font-size: 0.7rem;
+}
+
+.pxv-detail-mark {
+  color: #f1d801;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+}
+
+.pxv-detail-count {
+  color: #f1d801;
+  font-size: 0.74rem;
+  font-style: italic;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.pxv-detail-dot {
+  width: 0.34rem;
+  height: 0.34rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #6bbd00;
+}
+
+.pxv-detail-kind {
+  color: #cfcac2;
+  font-style: italic;
+  font-weight: 700;
+}
+
+.pxv-detail-r18 {
+  padding: 0.05rem 0.3rem;
+  color: #fff;
+  font-size: 0.6rem;
+  font-style: italic;
+  font-weight: 900;
+  background: rgba(214, 45, 45, 0.9);
+  border-radius: 0.25rem;
+}
+
+/* 关闭：2.5rem 圆形按钮，hover 点亮黄边 */
+.pxv-detail-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  padding: 0;
+  color: #cfcac2;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid #333;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+
+  svg {
+    display: block;
+    width: 1.1rem;
+    height: 1.1rem;
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+    border-color: #f1d801;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+}
+
+/* ===== 大图舞台 ===== */
+.pxv-detail-stage {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 0;
+  padding: 0.6rem 0.75rem;
+}
+
+.pxv-detail-figure {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+}
+
+.pxv-detail-img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  opacity: 0;
+  border-radius: 0.3rem;
+  transition: opacity 0.25s ease;
+  -webkit-user-select: none;
+  user-select: none;
+
+  &.is-loaded {
+    opacity: 1;
+  }
+}
+
+/* 大图加载占位：与卡片 / Cos 灯箱同一套雪碧图 */
+.pxv-detail-figure .cover-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.pxv-detail-figure .cover-loading-anim {
+  min-width: 110px;
+  min-height: 150px;
+  background: var(--icon-zzz-loading, none) no-repeat;
+  background-position: 0 6px;
+  filter: invert(1);
+  transform: scale(0.85);
+  animation: zzz-loading-loop 0.5s steps(30) infinite;
+}
+
+.pxv-detail-broken {
+  margin: 0;
+  color: #8a8a8a;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+}
+
+/* 翻页按钮：到头直接禁用，不循环 */
+.pxv-detail-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 auto;
+  padding: 0;
+  color: #cfcac2;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid #333;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+
+  svg {
+    display: block;
+    width: 1.15rem;
+    height: 1.15rem;
+    flex-shrink: 0;
+  }
+
+  &:hover:not(:disabled) {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+    border-color: #f1d801;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+}
+
+/* 加载 / 错误 / R18 拦截：舞台中央的状态块 */
+.pxv-detail-loading {
+  display: flex;
+  width: min(100%, 26rem);
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.pxv-detail-skel-line {
+  height: 0.7rem;
+  border-radius: 0.3rem;
+  background-image: linear-gradient(90deg, #151515 0%, #1f1f1f 50%, #151515 100%);
+  background-size: 24rem 100%;
+  animation: news-shimmer 1.4s linear infinite;
+
+  &--tall {
+    height: 42vh;
+    border-radius: 0.9rem;
+  }
+
+  &--short {
+    width: 40%;
+  }
+}
+
+.pxv-detail-state {
+  display: flex;
+  max-width: 30rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 1.4rem 1.2rem;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px dashed #333;
+  border-radius: 1rem;
+}
+
+.pxv-detail-state-title {
+  margin: 0;
+  color: #fff;
+  font-size: 0.95rem;
+  font-style: italic;
+  font-weight: 800;
+}
+
+.pxv-detail-state-desc {
+  margin: 0;
+  color: #8a8a8a;
+  font-size: 0.78rem;
+  line-height: 1.7;
+}
+
+.pxv-detail-retry {
+  margin-top: 0.5rem;
+  padding: 0.5rem 1.2rem;
+  color: #080808;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-style: italic;
+  font-weight: 900;
+  background: #f1d801;
+  border: none;
+  border-radius: 0.4rem 1rem 0.4rem 1rem;
+  cursor: pointer;
+  transition: background 0.18s ease;
+
+  &:hover {
+    background: #ffe94a;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #6bbd00;
+    outline-offset: 3px;
+  }
+}
+
+/* ===== 信息 + 相关作品（内部滚动） ===== */
+.pxv-detail-body {
+  flex: 0 0 auto;
+  max-height: 40vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.9rem 1rem 1.4rem;
+  background: rgba(0, 0, 0, 0.45);
+  border-top: 1px solid #1e1e1e;
+
+  &::-webkit-scrollbar-thumb {
+    background-color: #333;
+  }
+}
+
+.pxv-detail-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.pxv-detail-title {
+  margin: 0;
+  color: #fff;
+  font-size: 1rem;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.pxv-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem;
+  margin: 0;
+  color: #7d7d7d;
+  font-size: 0.68rem;
+}
+
+.pxv-detail-author {
+  overflow: hidden;
+  color: #cfcac2;
+  text-decoration: none;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: color 0.18s ease;
+
+  &:hover {
+    color: #6bbd00;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+    border-radius: 0.2rem;
+  }
+}
+
+.pxv-detail-sep {
+  color: #4a4a4a;
+}
+
+.pxv-detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pxv-detail-tag {
+  padding: 0.08rem 0.42rem;
+  color: #9a9a9a;
+  font-size: 0.62rem;
+  line-height: 1.6;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid #2c2c2c;
+  border-radius: 2rem;
+
+  &::first-letter {
+    color: #f1d801;
+  }
+}
+
+.pxv-detail-caption {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0.3rem 0 0;
+  color: #a9a49c;
+  font-size: 0.74rem;
+  line-height: 1.7;
+  word-break: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.pxv-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+/* 图标 + 文字胶囊，与灯箱按钮同一套观感 */
+.pxv-detail-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 2.25rem;
+  padding: 0 0.9rem;
+  color: #cfcac2;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 2rem;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+
+  svg {
+    display: block;
+    width: 0.95rem;
+    height: 0.95rem;
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    color: #fff;
+    background: rgba(241, 216, 1, 0.08);
+    border-color: #f1d801;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+}
+
+/* =========================================================
+   相关作品
+   ========================================================= */
+
+.pxv-related {
+  margin-top: 1.2rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid #1e1e1e;
+}
+
+.pxv-related-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-bottom: 0.7rem;
+}
+
+.pxv-kicker {
+  color: #f1d801;
+  font-size: 0.66rem;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+}
+
+.pxv-kicker-mark {
+  margin-right: 0.3rem;
+  color: #6bbd00;
+}
+
+.pxv-related-count {
+  color: #7d7d7d;
+  font-size: 0.66rem;
+}
+
+.pxv-related-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0.65rem;
+}
+
+.pxv-related-tile {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.22rem;
+  padding: 0;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+
+  &:hover .pxv-related-thumb {
+    border-color: #f1d801;
+  }
+
+  &:hover .pxv-related-title {
+    color: #f1d801;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+    border-radius: 0.5rem;
+  }
+
+  /* 当前详情就是这一张：黄边常亮 */
+  &.is-active .pxv-related-thumb {
+    border-color: #f1d801;
+    box-shadow: inset 0 0 0 1px #f1d801;
+  }
+}
+
+.pxv-related-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: #141414;
+  border: 1px solid #2c2c2c;
+  border-radius: 0.5rem;
+  transition: border-color 0.18s ease;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+
+  &.is-loaded img {
+    opacity: 1;
+  }
+
+  .cover-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .cover-loading-anim {
+    min-width: 110px;
+    min-height: 150px;
+    background: var(--icon-zzz-loading, none) no-repeat;
+    background-position: 0 6px;
+    filter: invert(1);
+    transform: scale(0.34);
+    animation: zzz-loading-loop 0.5s steps(30) infinite;
+  }
+
+  &.is-loaded .cover-loading,
+  &.is-broken .cover-loading {
+    display: none;
+  }
+
+  /* 相关条里的角标再小一档 */
+  .pxv-badge {
+    top: 0.3rem;
+    font-size: 0.52rem;
+  }
+
+  .pxv-badge--r18 {
+    right: 0.3rem;
+  }
+
+  .pxv-badge--pages {
+    left: 0.3rem;
+  }
+}
+
+.pxv-related-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #f1d801;
+  font-size: 0.9rem;
+  font-style: italic;
+  font-weight: 900;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0 5px, transparent 5px 11px),
+    #0b0b0b;
+}
+
+.pxv-related-title {
+  overflow: hidden;
+  color: #d8d5cf;
+  font-size: 0.66rem;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.45;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: color 0.18s ease;
+}
+
+.pxv-related-author {
+  overflow: hidden;
+  color: #6f6f6f;
+  font-size: 0.58rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pxv-related-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: #7d7d7d;
+  font-size: 0.72rem;
+}
+
+.pxv-related-retry {
+  padding: 0.3rem 0.8rem;
+  color: #f1d801;
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-style: italic;
+  font-weight: 800;
+  background: rgba(241, 216, 1, 0.08);
+  border: 1px solid rgba(241, 216, 1, 0.4);
+  border-radius: 2rem;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+
+  &:hover {
+    border-color: #f1d801;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+}
+
+/* 相关作品骨架 */
+.pxv-related-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.pxv-related-skel-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 0.5rem;
+  background-image: linear-gradient(90deg, #151515 0%, #1f1f1f 50%, #151515 100%);
+  background-size: 24rem 100%;
+  animation: news-shimmer 1.4s linear infinite;
+}
+
+.pxv-related-skel-line {
+  display: block;
+  width: 70%;
+  height: 0.55rem;
+  border-radius: 0.25rem;
+  background-image: linear-gradient(90deg, #151515 0%, #1f1f1f 50%, #151515 100%);
+  background-size: 24rem 100%;
+  animation: news-shimmer 1.4s linear infinite;
+}
+
+/* =========================================================
+   轻提示（lib/cosToast.ts，卡片的操作提示走这条）
+   固定底部居中、黑底黄边小胶囊；z-index 压过详情层。
+   ========================================================= */
+
+.pxv-toast {
+  position: fixed;
+  bottom: 2.2rem;
+  left: 50%;
+  z-index: 9100;
+  margin: 0;
+  padding: 0.5rem 1.1rem;
+  color: #fff;
+  font-size: 0.78rem;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: nowrap;
+  background: rgba(0, 0, 0, 0.92);
+  border: 1px solid #f1d801;
+  border-radius: 2rem;
+  box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.6);
+  transform: translateX(-50%);
+  pointer-events: none;
+
+  &--error {
+    color: #ffd7d7;
+    border-color: #ff6b6b;
+  }
+}
+
+/* Vue Transition（不新增 keyframes）：淡入 + 轻微上浮 */
+.pxv-toast-enter-active,
+.pxv-toast-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.pxv-toast-enter-from,
+.pxv-toast-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 0.5rem);
+}
+
+/* =========================================================
+   响应式：四列 → 三列 → 两列
+   ========================================================= */
+
+@media (max-width: 1023px) {
+  .pxv-grid,
+  .pxv-skeleton {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .pxv-toolbar {
+    margin-top: 1.1rem;
+  }
+
+  .pxv-search {
+    flex: 1 1 100%;
+    order: 3;
+  }
+
+  .pxv-tools {
+    margin-left: 0;
+  }
+
+  .pxv-grid,
+  .pxv-skeleton {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+
+  /* 详情竖排：大图占上半屏，信息区可滚动 */
+  .pxv-detail-stage {
+    flex: 0 0 auto;
+    height: 46vh;
+    gap: 0.3rem;
+    padding: 0.5rem;
+  }
+
+  .pxv-detail-nav {
+    width: 2.25rem;
+    height: 2.25rem;
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
+  .pxv-detail-close {
+    width: 2.25rem;
+    height: 2.25rem;
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
+  .pxv-detail-body {
+    flex: 1 1 auto;
+    max-height: none;
+    min-height: 0;
+  }
+
+  .pxv-detail-figure .cover-loading-anim {
+    transform: scale(0.6);
+  }
+
+  .pxv-detail-skel-line--tall {
+    height: 34vh;
+  }
+
+  .pxv-related-grid {
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    gap: 0.55rem;
+  }
+
+  .pxv-toast {
+    bottom: 1.2rem;
+    max-width: calc(100vw - 2rem);
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+@media (max-width: 479px) {
+  .pxv-grid,
+  .pxv-skeleton {
+    gap: 0.7rem;
+    margin-top: 1rem;
+  }
+
+  .pxv-card-body {
+    padding: 0.5rem 0.55rem 0.6rem;
+    gap: 0.2rem;
+  }
+
+  .pxv-card-title {
+    font-size: 0.76rem;
+  }
+
+  .pxv-card-meta,
+  .pxv-card-stats {
+    font-size: 0.56rem;
+  }
+
+  /* 窄屏卡片塞不下两个标签，只留一个 */
+  .pxv-card-tags li:nth-child(n + 2) {
+    display: none;
+  }
+
+  .pxv-detail-title {
+    font-size: 0.9rem;
+  }
+
+  .pxv-detail-caption {
+    -webkit-line-clamp: 2;
+  }
+
+  .pxv-state {
+    padding: 2rem 0.9rem;
+  }
+
+  .pxv-related-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 379px) {
+  .pxv-grid,
+  .pxv-skeleton {
+    gap: 0.55rem;
+  }
+
+  .pxv-mode {
+    padding: 0.3rem 0.7rem;
+    font-size: 0.72rem;
+  }
+
+  .pxv-search-submit {
+    padding: 0.28rem 0.6rem;
+  }
+
+  .pxv-card-title {
+    -webkit-line-clamp: 2;
+  }
+
+  .pxv-card-tags {
+    display: none;
+  }
+
+  .pxv-detail-stage {
+    height: 40vh;
+  }
+
+  .pxv-related-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* =========================================================
+   减弱动效：关掉流光 / 旋转 / 位移过渡，保留静态观感
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .pxv-skeleton-cover,
+  .pxv-skeleton-line,
+  .pxv-detail-skel-line,
+  .pxv-related-skel-thumb,
+  .pxv-related-skel-line,
+  .pxv-refresh.is-spinning svg,
+  .pxv-card-cover .cover-loading-anim,
+  .pxv-detail-figure .cover-loading-anim,
+  .pxv-related-thumb .cover-loading-anim,
+  .pxv-more-anim .cover-loading-anim {
+    animation: none;
+  }
+
+  .pxv-card,
+  .pxv-card-cover img,
+  .pxv-detail-img,
+  .pxv-related-thumb,
+  .pxv-related-thumb img,
+  .pxv-toast-enter-active,
+  .pxv-toast-leave-active {
+    transition: none;
+  }
+
+  .pxv-card:hover,
+  .pxv-card:focus-within,
+  .pxv-state button:hover:not(:disabled) {
+    transform: none;
+  }
+
+  .pxv-card-cover:hover img {
+    transform: none;
+  }
+}

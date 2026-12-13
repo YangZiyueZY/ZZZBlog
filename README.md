@@ -27,7 +27,7 @@ v2 使用 **Vue 3 + Vite + vite-ssg** 构建：页面在构建期预渲染为静
 | `/article/` | 文章瀑布流列表，封面懒加载 + 加载动画，可按分类筛选 |
 | `/article/:id/` | 文章详情：目录联动、阅读进度、图片预览、代码复制、上下篇、评论区 |
 | `/tools/` | 工具：实用工具 / AI 工具 / 二游工具 三个分类页签，展陈式工具条目带作者与开源仓库元信息 |
-| `/entertainment/` | 娱乐：「游戏」「二游资讯」「Cos画廊」三个标签页 |
+| `/entertainment/` | 娱乐：「游戏」「二游资讯」「Cos画廊」「Pixiv」四个标签页 |
 | `/about/` | 更多：友链 |
 | `/profile/` | 个人主页：名片横幅、项目、徽章、画廊；「关于」页签为技术栈 / 构建与部署 / 站点入口 |
 | 独立后台 | <https://admin.sumuxi.cfd/>：评论审核 / 浏览统计（Cloudflare Pages，不收录） |
@@ -78,7 +78,15 @@ v2 使用 **Vue 3 + Vite + vite-ssg** 构建：页面在构建期预渲染为静
 - 首屏 feed 缓存 30 分钟（`localStorage`，键 `zzzblog:cos-gallery:v1:feed:*`），`/api/meta` 缓存 24 小时；「刷新」带 `refresh=1` 绕过服务端缓存，翻页结果不进缓存
 - 失败文案统一为「Cos 画廊加载失败」+ 具体原因（超时 / 跨域 / HTTP 状态）+ `request_id`；429 按 `Retry-After` 倒计时后自动重试
 - 支持 `?tab=cos` 深链；筛选同步到地址栏 `?game=` `?source=`；瀑布流 + 无限滚动，连续失败后熔断为「加载更多」按钮
-- 娱乐页三个页签（游戏 / 二游资讯 / Cos画廊）在 379px 以下按比例收窄（320px 恰好装下 3 × 6rem），不靠 overflow 裁切活跃态高亮胶囊，也不撑破页面
+- 娱乐页四个页签（游戏 / 二游资讯 / Cos画廊 / Pixiv）在移动端按比例收窄（≤767px 5.25rem、≤379px 4.5rem，320px 恰好装下 4 × 4.5rem），不靠 overflow 裁切活跃态高亮胶囊，也不撑破页面
+
+### 娱乐 · Pixiv（第四页签）
+
+- 入口 `/entertainment/?tab=pixiv`，深链 `?view=illust|manga&id=&q=`；只做插画 / 漫画，不做小说
+- 数据链路：浏览器 → `papi.sumuxi.cfd/pixiv-app-api/*`（papi 在边缘注入 Bearer，token 不进前端）→ Pixiv；图片统一重写到 `pixiv.ailian.kdns.fr`
+- 功能：插画日 / 周榜与推荐、漫画推荐、搜索、详情多页、相关作品；骨架 / 空态 / 错误态与 Cos 画廊同一套语言
+- 配置：admin <https://admin.sumuxi.cfd/> 的「Pixiv 配置」页（总开关 / API / 图片基址 / refresh token / R18），存在 comments Worker 的 D1
+- 缓存：首屏 feed 30 分钟、详情与相关作品 6 小时（localStorage，键 `zzzblog:pixiv:v1:*`）
 
 ### 工具页
 
