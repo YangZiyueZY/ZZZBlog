@@ -1,0 +1,329 @@
+/* =========================================================
+   Cos 画廊视频播放器（自绘控件，不用浏览器默认 controls）
+   ========================================================= */
+
+.cos-vp {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #000;
+  border-radius: 0.3rem;
+  outline: none;
+  user-select: none;
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+
+  &.is-fullscreen {
+    border-radius: 0;
+  }
+}
+
+.cos-vp-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  background: #000;
+  cursor: pointer;
+}
+
+/* 中央播放按钮：暂停 / 未开始时常驻 */
+.cos-vp-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: inline-flex;
+  width: 4.4rem;
+  height: 4.4rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: #f1d801;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(241, 216, 1, 0.7);
+  border-radius: 50%;
+  box-shadow: 0 0.6rem 1.8rem rgba(0, 0, 0, 0.5);
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.18s ease;
+
+  svg {
+    display: block;
+    width: 1.7rem;
+    height: 1.7rem;
+    margin-left: 0.15rem;
+  }
+
+  &:hover {
+    background: rgba(241, 216, 1, 0.18);
+    transform: translate(-50%, -50%) scale(1.04);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #6bbd00;
+    outline-offset: 3px;
+  }
+}
+
+/* 缓冲中 */
+.cos-vp-buffering {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.7rem 1rem;
+  color: #cfcac2;
+  font-size: 0.68rem;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0.7rem;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+
+  .cover-loading-anim {
+    min-width: 66px;
+    min-height: 90px;
+    background: var(--icon-zzz-loading, none) no-repeat;
+    background-position: 0 4px;
+    filter: invert(1);
+    transform: scale(0.5);
+  }
+}
+
+/* 加载失败：封面仍由 video poster 兜底 */
+.cos-vp-error {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  width: min(22rem, 82%);
+  padding: 0.9rem 1rem;
+  color: #ffd7d7;
+  font-size: 0.76rem;
+  line-height: 1.7;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.78);
+  border: 1px dashed rgba(255, 107, 107, 0.55);
+  border-radius: 0.7rem;
+  transform: translate(-50%, -50%);
+
+  p {
+    margin: 0;
+  }
+}
+
+.cos-vp-error-hint {
+  margin-top: 0.25rem !important;
+  color: #9a9a9a;
+  font-size: 0.66rem;
+}
+
+/* ===== 控制条 ===== */
+.cos-vp-controls {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.65rem 0.8rem 0.75rem;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.86));
+  opacity: 0;
+  transform: translateY(0.35rem);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  pointer-events: none;
+
+  &.is-visible,
+  .cos-vp:hover & {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .cos-vp.is-hidden-controls & {
+    opacity: 0;
+    transform: translateY(0.35rem);
+    pointer-events: none;
+  }
+}
+
+.cos-vp-btn {
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: #fff;
+  background: transparent;
+  border: none;
+  border-radius: 0.45rem;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+
+  svg {
+    display: block;
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+
+  &:hover {
+    color: #f1d801;
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+}
+
+.cos-vp-time {
+  flex: 0 0 auto;
+  color: #d8d5cf;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.66rem;
+  white-space: nowrap;
+}
+
+.cos-vp-progress {
+  display: flex;
+  flex: 1 1 auto;
+  height: 1.2rem;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.cos-vp-progress-track {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 0.3rem;
+  background: #3a3a3a;
+  border-radius: 2rem;
+}
+
+.cos-vp-progress-buffered {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: #5c5c5c;
+  border-radius: inherit;
+}
+
+.cos-vp-progress-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: #f1d801;
+  border-radius: inherit;
+}
+
+.cos-vp-progress-thumb {
+  position: absolute;
+  top: 50%;
+  width: 0.7rem;
+  height: 0.7rem;
+  background: #f1d801;
+  border-radius: 50%;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.16s ease;
+}
+
+.cos-vp-progress:hover .cos-vp-progress-thumb,
+.cos-vp-progress:focus-visible .cos-vp-progress-thumb {
+  opacity: 1;
+}
+
+.cos-vp-progress:focus-visible {
+  outline: 2px solid #f1d801;
+  outline-offset: 3px;
+  border-radius: 0.3rem;
+}
+
+.cos-vp-volume {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.cos-vp-volume-bar {
+  display: flex;
+  width: 3.6rem;
+  height: 1.2rem;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.cos-vp-volume-track {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 0.26rem;
+  background: #3a3a3a;
+  border-radius: 2rem;
+}
+
+.cos-vp-volume-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: #6bbd00;
+  border-radius: inherit;
+}
+
+@media (max-width: 767px) {
+  .cos-vp-center {
+    width: 3.6rem;
+    height: 3.6rem;
+
+    svg {
+      width: 1.4rem;
+      height: 1.4rem;
+    }
+  }
+
+  .cos-vp-controls {
+    gap: 0.4rem;
+    padding: 0.55rem 0.6rem 0.65rem;
+  }
+
+  .cos-vp-time {
+    font-size: 0.6rem;
+  }
+
+  .cos-vp-volume-bar {
+    width: 2.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cos-vp-center,
+  .cos-vp-controls,
+  .cos-vp-progress-thumb {
+    transition: none;
+  }
+}

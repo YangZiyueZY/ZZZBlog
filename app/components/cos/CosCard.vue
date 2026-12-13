@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { coverOf, formatCosTime, providerAccent, thumbUrl } from '../../lib/cosgallery'
+import { coverOf, formatCosTime, isVideoPost, providerAccent, thumbUrl } from '../../lib/cosgallery'
 import { isCosFavorite, toggleCosFavorite } from '../../lib/cosFavorites'
 import { downloadCosImage } from '../../lib/cosDownload'
 import { showCosToast } from '../../lib/cosToast'
@@ -46,6 +46,7 @@ const shape = computed(() => {
 const tiles = computed(() => images.value.map((image, index) => ({ image, index })))
 
 const accent = computed(() => providerAccent(props.post.provider))
+const video = computed(() => (isVideoPost(props.post) ? props.post.video : null))
 const time = computed(() => formatCosTime(props.post.created_at))
 const initial = computed(() => props.post.title.trim().slice(0, 1) || '#')
 const stamp = computed(() => {
@@ -135,7 +136,7 @@ async function onDownload(event: MouseEvent, index: number) {
           }"
           role="button"
           tabindex="0"
-          :aria-label="`查看第 ${item.index + 1} / ${total} 张图`"
+          :aria-label="video ? '播放视频：' + (post.title || '未命名作品') : `查看第 ${item.index + 1} / ${total} 张图`"
           @click="openImage(item.index)"
           @keydown="onTileKeydown($event, item.index)"
         >
@@ -157,7 +158,14 @@ async function onDownload(event: MouseEvent, index: number) {
             <span class="cos-post-tile-note">图加载失败</span>
           </span>
 
-          <span class="cos-post-actions">
+          <span v-if="video" class="cos-post-video" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M9.2 6.8v10.4L18 12 9.2 6.8Z" />
+            </svg>
+            <span>视频</span>
+          </span>
+
+          <span v-if="!video" class="cos-post-actions">
             <button
               type="button"
               class="cos-post-act"
@@ -236,7 +244,7 @@ async function onDownload(event: MouseEvent, index: number) {
             <time :datetime="stamp || undefined">{{ time }}</time>
             <span class="cos-post-sep" aria-hidden="true">·</span>
           </template>
-          <span>{{ total ? `共 ${total} 张` : '无配图' }}</span>
+          <span>{{ video ? '视频' : total ? `共 ${total} 张` : '无配图' }}</span>
         </span>
       </span>
     </div>

@@ -393,6 +393,23 @@
   margin: 0 0.45rem 0 0;
 }
 
+/* 闭源作品：不提供源码入口，用同尺寸的虚线胶囊占位，避免操作行塌陷 */
+.gf-repo--closed {
+  display: inline-flex;
+  align-items: center;
+  height: 3rem;
+  padding: 0 1.3rem;
+  color: #7d7d7d;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-style: italic;
+  font-weight: bold;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px dashed #333;
+  border-radius: 9999px;
+  box-sizing: border-box;
+}
+
 .gf-repo.z-link:hover {
   color: #f1d801;
   background: rgba(241, 216, 1, 0.06);

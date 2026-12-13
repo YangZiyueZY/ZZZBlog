@@ -52,6 +52,22 @@ export interface CosImage {
   height: number | null
 }
 
+/**
+ * 视频帖元信息。
+ * 列表（feed）只有 id / cover / 宽高，没有播放直链；
+ * 直链在 /api/posts/{post_id} 详情里（mp4 优先，只有 HLS 时给 m3u8）。
+ */
+export interface CosVideo {
+  id: string
+  cover: string
+  width: number | null
+  height: number | null
+  /** 整数秒，仅详情有 */
+  duration?: number
+  /** 播放直链，仅详情有；空串 = 上游暂时没解析出来 */
+  url?: string
+}
+
 /** 一个帖子 = 一张卡片 */
 export interface CosPost {
   post_id: string
@@ -65,6 +81,10 @@ export interface CosPost {
   cover: string
   images: CosImage[]
   image_count: number
+  /** 0 = 图文帖，2 = 视频帖（老接口可能没有） */
+  post_type?: number
+  /** 视频帖元信息；非视频帖为 null */
+  video?: CosVideo | null
 }
 
 /** GET /api/feed */
@@ -114,4 +134,6 @@ export interface CosViewerItem {
   providerName: string
   /** 游戏名（收藏时记录的快照） */
   game: string
+  /** 视频帖：有值则灯箱渲染自绘播放器而不是图片 */
+  video?: CosVideo | null
 }

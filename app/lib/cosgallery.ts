@@ -8,6 +8,7 @@ import type {
   CosPost,
   CosProviderMeta,
   CosSourceMeta,
+  CosVideo,
 } from '../../src/types/cosgallery'
 
 /**
@@ -328,12 +329,34 @@ function normalizeImages(raw: unknown): CosImage[] {
   return images
 }
 
+/** 视频元信息：feed 里没有 url / duration，详情里才有，缺字段一律给安全默认值 */
+function normalizeVideo(raw: unknown): CosVideo | null {
+  if (!isRecord(raw)) return null
+  const id = asString(raw.id)
+  if (!id) return null
+  const width = asNumber(raw.width)
+  const height = asNumber(raw.height)
+  const duration = asNumber(raw.duration)
+  const video: CosVideo = {
+    id,
+    cover: asString(raw.cover),
+    width,
+    height,
+  }
+  if (duration !== null && duration > 0) video.duration = duration
+  const url = asString(raw.url)
+  if (url) video.url = url
+  return video
+}
+
 function normalizePost(raw: unknown, fallbackProvider: string): CosPost | null {
   if (!isRecord(raw)) return null
   const postId = asString(raw.post_id)
   if (!postId) return null
   const images = normalizeImages(raw.images)
-  return {
+  const postType = asNumber(raw.post_type)
+  const video = normalizeVideo(raw.video)
+  const post: CosPost = {
     post_id: postId,
     provider: asString(raw.provider, fallbackProvider),
     post_url: asString(raw.post_url),
@@ -346,6 +369,14 @@ function normalizePost(raw: unknown, fallbackProvider: string): CosPost | null {
     images,
     image_count: asNumber(raw.image_count) ?? images.length,
   }
+  if (postType !== null) post.post_type = postType
+  if (video) post.video = video
+  return post
+}
+
+/** 是否视频帖：新接口看 post_type=2 / video，老接口没有这些字段时按图片处理 */
+export function isVideoPost(post: CosPost): boolean {
+  return post.post_type === 2 || Boolean(post.video)
 }
 
 /** /api/feed 归一化：posts 必须是数组、has_more 必须是 boolean，否则判结构异常 */
@@ -490,6 +521,26 @@ export async function loadCosMeta(options?: { signal?: AbortSignal; force?: bool
   const meta = normalizeMeta(raw)
   writeCachedData(META_CACHE_KEY, meta)
   return meta
+}
+
+/**
+ * GET /api/posts/{post_id}?provider= —— 单帖详情。
+ * 视频帖的播放直链只在这里给（mp4 优先，只有 HLS 时是 m3u8），
+ * 解析失败时接口仍返回 200、video.url 为空串，由 UI 回退到封面 + 原帖。
+ */
+export async function loadCosPostVideo(
+  provider: string,
+  postId: string,
+  signal?: AbortSignal,
+): Promise<CosVideo | null> {
+  const id = postId.trim()
+  if (!id) return null
+  const query = new URLSearchParams()
+  if (provider) query.set('provider', provider)
+  const url = `${COS_API_BASE}/api/posts/${encodeURIComponent(id)}${query.toString() ? '?' + query.toString() : ''}`
+  const raw = await fetchJson(url, signal)
+  if (!isRecord(raw)) return null
+  return normalizeVideo(raw.video)
 }
 
 /** GET /api/feed（cursor 翻页；首屏结果缓存 30 分钟） */

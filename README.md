@@ -63,7 +63,7 @@ v2 使用 **Vue 3 + Vite + vite-ssg** 构建：页面在构建期预渲染为静
 - 官方影像支持站内弹层预览（B 站播放器 iframe），并提供外链兜底
 - 图片图床可切换：哔33 CDN（默认）/ jsd.onmicrosoft.cn / jsdmirror.com / jsdmirror.cn / 直连 GitHub，选择保存在 `localStorage`；下拉用 zenless-ui 的 `ZDropdown` + `ZButton`（hollow）+ `ZDropdownItem`
 - 卡片使用瀑布流布局，长短卡片不再互相留白
-- 「游戏」页签的两张游戏卡用 zenless-ui 重写：`ZPattern` 底纹、`ZTag` 信息 chips（类型 / 平台 / 性质 / 原作）、`ZButton` 开始游戏、`ZLink` 查看源码与原作者主页
+- 「游戏」页签的三张游戏卡用 zenless-ui 重写：`ZPattern` 底纹、`ZTag` 信息 chips（类型 / 平台 / 性质 / 原作）、`ZButton` 开始游戏、`ZLink` 查看源码与原作者主页；闭源作品（《勇者请别攻略队友！》，作者 XplayerMY）不显示源码入口，用「闭源作品」虚线胶囊占位
 
 ### 娱乐 · Cos 画廊（第三页签）
 
@@ -73,6 +73,7 @@ v2 使用 **Vue 3 + Vite + vite-ssg** 构建：页面在构建期预渲染为静
 - 筛选栏（数据源 / 游戏 / 榜单，整块可折叠）：细边框面板 + 等宽 kicker + 文字页签（激活项白字 + 2px 酸性黄下划线），刻意与顶部「游戏 / 二游资讯 / Cos画廊」的胶囊页签区分；roving tabindex + 方向键 / Home / End；只列 `/api/meta` 里真实支持的来源，需要 keyword 的 `search` 本版不呈现
 - 多图拼贴卡片：一个帖子一张卡，卡内铺开该帖全部图片（1 张整宽 3:4 / 2 张两列 3:4 / ≥3 张首图整宽 + 其余两列 1:1）；图块右下角是圆形 SVG 图标按钮（收藏 / 下载，半透明黑底 + 模糊 + 细边，已收藏实心黄），桌面 hover / focus 浮出、移动端常显
 - 灯箱：点图块开全屏看**原图**（复用站内 zzz-loading 占位），Esc / ← → / 点遮罩关闭；底部是图标 + 文字胶囊「收藏 / 下载 / 原帖 / 原图」，顶部圆形关闭钮与左右圆形翻页钮；自带 `#app-scroll` 滚动锁与焦点还原（`components/cos/CosLightbox.vue`，接口是通用的 `CosViewerItem[]`，收藏页复用同一套）
+- **视频帖**：库街区视频帖在列表显示「视频」角标；点开时先经 `GET /api/posts/{post_id}?provider=` 换播放直链（mp4 优先，只有 HLS 时给 m3u8），灯箱内用自绘播放器（播放 / 进度拖拽 / 时间 / 音量 / 全屏 / 键盘，不用浏览器默认 controls）；m3u8 懒加载 hls.js；直链解析失败时回退封面 + 原帖
 - **画廊 / 收藏 两视图**：工具条右侧的分段切换（`?view=favorites` 可深链）。收藏页把收藏的图片铺成网格（缩略图 + hover 图标按钮「取消收藏 / 下载 / 原帖」，卡底标题 / 作者 / 厂商 · 游戏），点图在收藏列表内开灯箱；空态有「去画廊逛逛」；从收藏切回画廊会重算瀑布流行高，避免卡片挤在一起
 - 收藏落 IndexedDB（库 `zzzblog-cosgallery` / 表 `favorites`，主键 = 原图 URL，按单张图收藏），表结构与 CosGallery 对齐但**不缓存图片 blob**；无需账号、不上传服务端，SSR / 隐私模式下静默降级成空收藏
 - 首屏 feed 缓存 30 分钟（`localStorage`，键 `zzzblog:cos-gallery:v1:feed:*`），`/api/meta` 缓存 24 小时；「刷新」带 `refresh=1` 绕过服务端缓存，翻页结果不进缓存

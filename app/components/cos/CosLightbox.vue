@@ -6,6 +6,7 @@ import { isCosFavorite, toggleCosFavorite } from '../../lib/cosFavorites'
 import { downloadCosImage } from '../../lib/cosDownload'
 import { showCosToast } from '../../lib/cosToast'
 import type { CosViewerItem } from '../../../src/types/cosgallery'
+import CosVideoPlayer from './CosVideoPlayer.vue'
 
 /**
  * Cos 画廊灯箱：Teleport 到 body 的全屏看图层。
@@ -42,6 +43,8 @@ const current = computed(() => {
   return Math.min(Math.max(at, 0), total.value - 1)
 })
 const item = computed<CosViewerItem | null>(() => list.value[current.value] ?? null)
+/** 视频帖：灯箱里渲染自绘播放器，图片分支不再执行 */
+const isVideo = computed(() => Boolean(item.value?.video))
 
 const hasPrev = computed(() => current.value > 0)
 const hasNext = computed(() => current.value < total.value - 1)
@@ -182,7 +185,7 @@ async function onDownload() {
       <header class="cos-lb-bar cos-lb-bar--top">
         <p class="cos-lb-kicker" :style="{ '--cos-accent': accent }">
           <span class="cos-lb-mark" aria-hidden="true">//</span>
-          <span class="cos-lb-count">第 {{ total ? current + 1 : 0 }} / {{ total }} 张</span>
+          <span class="cos-lb-count">{{ isVideo ? '视频' : `第 ${total ? current + 1 : 0} / ${total} 张` }}</span>
           <span v-if="sourceLine" class="cos-lb-dot" aria-hidden="true"></span>
           <span v-if="sourceLine" class="cos-lb-src">{{ sourceLine }}</span>
         </p>
@@ -215,24 +218,35 @@ async function onDownload() {
           </svg>
         </button>
 
-        <figure class="cos-lb-figure">
-          <span v-if="item && !broken && !loaded" class="cover-loading" aria-hidden="true">
-            <span class="cover-loading-anim"></span>
-          </span>
-          <img
-            v-if="item && !broken"
-            :key="item.url"
-            class="cos-lb-img"
-            :class="{ 'is-loaded': loaded }"
-            :src="item.url"
-            :alt="title"
-            decoding="async"
-            referrerpolicy="no-referrer"
-            @load="loaded = true"
-            @error="broken = true"
+        <figure class="cos-lb-figure" :class="{ 'cos-lb-figure--video': isVideo }">
+          <CosVideoPlayer
+            v-if="isVideo && item?.video"
+            :src="item.video.url || ''"
+            :poster="item.video.cover || item.url"
+            :title="title"
+            :duration="item.video.duration"
+            :width="item.video.width"
+            :height="item.video.height"
           />
-          <p v-if="broken" class="cos-lb-broken">图片加载失败 · 可点「原图」</p>
-          <p v-else-if="!item" class="cos-lb-broken">没有可查看的图片</p>
+          <template v-else>
+            <span v-if="item && !broken && !loaded" class="cover-loading" aria-hidden="true">
+              <span class="cover-loading-anim"></span>
+            </span>
+            <img
+              v-if="item && !broken"
+              :key="item.url"
+              class="cos-lb-img"
+              :class="{ 'is-loaded': loaded }"
+              :src="item.url"
+              :alt="title"
+              decoding="async"
+              referrerpolicy="no-referrer"
+              @load="loaded = true"
+              @error="broken = true"
+            />
+            <p v-if="broken" class="cos-lb-broken">图片加载失败 · 可点「原图」</p>
+            <p v-else-if="!item" class="cos-lb-broken">没有可查看的图片</p>
+          </template>
         </figure>
 
         <button
@@ -259,12 +273,13 @@ async function onDownload() {
               <span class="cos-lb-source">{{ sourceLine }}</span>
             </template>
             <span class="cos-lb-sep" aria-hidden="true">·</span>
-            <span>{{ total ? `共 ${total} 张` : '无配图' }}</span>
+            <span>{{ isVideo ? '视频' : total ? `共 ${total} 张` : '无配图' }}</span>
           </p>
         </div>
 
         <div class="cos-lb-actions">
           <button
+            v-if="!isVideo"
             type="button"
             class="cos-lb-btn"
             :class="{ 'is-on': favorited }"
@@ -281,7 +296,7 @@ async function onDownload() {
             <span>{{ favorited ? '已收藏' : '收藏' }}</span>
           </button>
 
-          <button type="button" class="cos-lb-btn" :disabled="!item" @click="onDownload">
+          <button v-if="!isVideo" type="button" class="cos-lb-btn" :disabled="!item" @click="onDownload">
             <svg class="cos-lb-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 4.5v9.6" />
               <path d="M8.2 10.6 12 14.4l3.8-3.8" />
@@ -307,7 +322,7 @@ async function onDownload() {
           </a>
 
           <a
-            v-if="item"
+            v-if="item && !isVideo"
             class="cos-lb-btn"
             :href="item.url"
             target="_blank"

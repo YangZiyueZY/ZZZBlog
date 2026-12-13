@@ -7,8 +7,10 @@ import {
   cosGameEntries,
   coverOf,
   defaultCosFilter,
+  isVideoPost,
   loadCosFeed,
   loadCosMeta,
+  loadCosPostVideo,
   readCosFeedCache,
   writeCosFeedCache,
 } from '../../lib/cosgallery'
@@ -26,7 +28,7 @@ import {
   listCosFavorites,
   loadCosFavorites,
 } from '../../lib/cosFavorites'
-import { cosToast } from '../../lib/cosToast'
+import { cosToast, showCosToast } from '../../lib/cosToast'
 import CosCard from './CosCard.vue'
 import CosFavorites from './CosFavorites.vue'
 import CosFilters from './CosFilters.vue'
@@ -96,6 +98,7 @@ function galleryItems(post: CosPost): CosViewerItem[] {
     provider: post.provider,
     providerName: labelOf(post.provider),
     game: gameName.value,
+    video: post.video ?? null,
   }))
 }
 
@@ -118,11 +121,61 @@ function favoriteItems(): CosViewerItem[] {
 const clampIndex = (index: number, total: number) =>
   Math.min(Math.max(Number.isFinite(index) ? Math.round(index) : 0, 0), total - 1)
 
-/** 卡片图块点击 / 回车：带上帖子与图下标开灯箱 */
-function onOpenImage(payload: { post: CosPost; index: number }) {
+/* 视频帖：列表只有封面，播放直链要单独请求详情；并发点击只保留第一次 */
+const openingVideo = ref('')
+let videoController: AbortController | null = null
+
+/** 卡片图块点击 / 回车：视频帖先解析直链，图文帖直接开灯箱 */
+async function onOpenImage(payload: { post: CosPost; index: number }) {
   const items = galleryItems(payload.post)
   if (!items.length) return
-  viewer.value = { items, index: clampIndex(payload.index, items.length) }
+  const index = clampIndex(payload.index, items.length)
+
+  if (!isVideoPost(payload.post)) {
+    viewer.value = { items, index }
+    return
+  }
+
+  const key = `${payload.post.provider}:${payload.post.post_id}`
+  if (openingVideo.value) return
+  openingVideo.value = key
+  videoController?.abort()
+  videoController = new AbortController()
+  showCosToast('正在解析视频…')
+
+  try {
+    const detailVideo = await loadCosPostVideo(
+      payload.post.provider,
+      payload.post.post_id,
+      videoController.signal,
+    )
+    const feedVideo = payload.post.video
+    const merged = detailVideo
+      ? {
+          ...feedVideo,
+          ...detailVideo,
+          cover: detailVideo.cover || feedVideo?.cover || payload.post.cover,
+        }
+      : feedVideo
+    items[0] = { ...items[0], video: merged ?? null }
+    viewer.value = { items, index: 0 }
+    if (!merged || !merged.url) {
+      showCosToast('视频直链暂未解析出来，可点「原帖」查看', 'error')
+    }
+  } catch (error) {
+    if ((error as { name?: string } | null)?.name === 'AbortError') return
+    // 解析失败仍开灯箱：用封面图兜底，并提示去原帖
+    viewer.value = { items, index: 0 }
+    showCosToast('视频解析失败，可点「原帖」查看', 'error')
+  } finally {
+    openingVideo.value = ''
+  }
+}
+
+function closeViewer() {
+  videoController?.abort()
+  videoController = null
+  viewer.value = null
 }
 
 /** 收藏页点图块：下标对应收藏列表顺序 */
@@ -610,7 +663,7 @@ onBeforeUnmount(() => {
       v-if="viewer"
       :items="viewer.items"
       :index="viewer.index"
-      @close="viewer = null"
+      @close="closeViewer"
       @update:index="viewer.index = $event"
     />
 

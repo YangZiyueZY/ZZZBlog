@@ -139,11 +139,15 @@ interface GameEntry {
   code: string
   description: string
   href: string
-  repo: string
+  /** 源码仓库；闭源作品不填，模板里会隐藏「查看源码」 */
+  repo?: string
   icon: string
   /** 原作（原作者 + GitHub 主页） */
   author: string
-  authorUrl: string
+  /** 作者主页；没有公开主页时留空，只显示名字 */
+  authorUrl?: string
+  /** 闭源作品：不展示仓库链接 */
+  closedSource?: boolean
   meta: Array<{ label: string; value: string; icon?: 'grid' | 'monitor' | 'users' }>
 }
 
@@ -185,6 +189,23 @@ const games: GameEntry[] = [
       { label: '类型', value: '圆球对战', icon: 'grid' },
       { label: '平台', value: '浏览器', icon: 'monitor' },
       { label: '性质', value: '同人 · 开源', icon: 'users' },
+    ],
+  },
+  {
+    key: 'brave-dont-romance',
+    title: '勇者请别攻略队友！',
+    subtitle: 'AI 视觉小说 · 网页移植版',
+    code: 'BRAVE DONT ROMANCE',
+    description:
+      '免费非官方同人视觉小说：11,585 个剧情节点、41 个选择点、90 条分支，剧本与美术由 AI 辅助制作、配乐由 Suno 生成；网页移植版首屏约 5 MB，打开即玩。',
+    href: 'https://aigalgame.ailian.kdns.fr/',
+    closedSource: true,
+    icon: '/img/tools/brave-dont-romance.webp',
+    author: 'XplayerMY',
+    meta: [
+      { label: '类型', value: '视觉小说', icon: 'grid' },
+      { label: '平台', value: '浏览器', icon: 'monitor' },
+      { label: '性质', value: '同人 · 闭源', icon: 'users' },
     ],
   },
 ]
@@ -254,12 +275,14 @@ const games: GameEntry[] = [
                 <ZTag size="small" class="gf-tag gf-tag--author">
                   <span class="gf-tag-key">原作</span>
                   <ZLink
+                    v-if="item.authorUrl"
                     :href="item.authorUrl"
                     type="physical"
                     class="gf-author"
                     target="_blank"
                     rel="noopener noreferrer"
                   >{{ item.author }}</ZLink>
+                  <span v-else class="gf-author">{{ item.author }}</span>
                 </ZTag>
               </li>
             </ul>
@@ -269,10 +292,17 @@ const games: GameEntry[] = [
                 开始游戏
                 <ZIcon name="arrow-right" class="gf-action-icon" />
               </ZButton>
-              <ZLink :href="item.repo" class="gf-repo" target="_blank" rel="noopener noreferrer">
+              <ZLink
+                v-if="item.repo && !item.closedSource"
+                :href="item.repo"
+                class="gf-repo"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <ZIcon name="arrow-right" class="gf-action-icon" />
                 查看源码
               </ZLink>
+              <span v-else-if="item.closedSource" class="gf-repo gf-repo--closed">闭源作品</span>
               <span class="gf-code" aria-hidden="true">{{ item.code }}</span>
             </div>
           </div>
