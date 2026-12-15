@@ -1,5 +1,7 @@
 // Zenless UI 的样式先引入，站点自有样式在后，保证同权重时站点样式覆盖组件库
 import 'zenless-ui/dist/index.css'
+// ZZZBlog 主题 preset：覆盖组件库 :root 下的 --z-* 变量；必须在 index.css 之后、站点样式之前
+import 'zenless-ui/theme-blog.css'
 import '../src/styles/index.less'
 import { ViteSSG } from 'vite-ssg'
 import ZenlessUI, { locale } from 'zenless-ui'

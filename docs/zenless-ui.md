@@ -1,57 +1,71 @@
-# Zenless UI 组件库（zenless-ui）
+# Zenless UI 组件库（zenless-ui / ZZZLibraryUI）
 
 > 适用项目：`Blog/`（Vue 3 + Vite + vite-ssg）。
-> 上游：文档 <https://chrischan13.github.io/zenless-ui/#/getting-started> · 源码 <https://github.com/ChrisChan13/zenless-ui>（MIT）
-> 最近核对：2026-12-05 · 版本 `1.0.7`
+> 上游：文档 <https://chrischan13.github.io/zenless-ui/#/getting-started> · 源码 <https://github.com/ChrisChan13/zenless-ui>（MIT）。
+> 本地维护分支：[`../../ZZZLibraryUI/`](../../ZZZLibraryUI/README.md)，当前版本 `1.0.8-zzz.1`（基于上游 `1.0.7`）。
+> 最近核对：2026-12-15（Blog 已切换到 vendor tarball，`pnpm check` / `pnpm build` 通过）。
 
-## 1. 装在哪、怎么注册
+## 1. 装在哪、怎么接入
 
-依赖：`package.json` → `"zenless-ui": "1.0.7"`。
+### 1.1 依赖与 tarball
 
-入口 [`app/main.ts`](../app/main.ts)：
+- Blog 依赖（[`package.json`](../package.json)）：`"zenless-ui": "file:vendor/zenless-ui-1.0.8-zzz.1.tgz"`
+- tarball 提交在 [`vendor/zenless-ui-1.0.8-zzz.1.tgz`](../vendor/zenless-ui-1.0.8-zzz.1.tgz)（约 85 KB，含 `dist/` 与 `types/`）。
+- **不要**改成 `file:../ZZZLibraryUI`：Blog 是独立 GitHub 仓库，CI / Cloudflare Pages / Vercel / GitHub Pages 只检出 Blog 仓库，找不到兄弟目录。
+- 旧方案（npm `zenless-ui@1.0.7` + `pnpm patch`）已于 2026-12-15 移除：`Blog/patches/zenless-ui@1.0.7.patch` 已删除，`package.json` 的 `pnpm.patchedDependencies` 已删除，`app/types/zenless-ui.d.ts` 手写垫片也已删除（类型由包内 `types/index.d.ts` 提供）。
+- `pnpm-lock.yaml` 中 `zenless-ui` 已指向 `file:vendor/zenless-ui-1.0.8-zzz.1.tgz`；`pnpm install --frozen-lockfile` 已验证通过。
+
+### 1.2 入口与样式顺序
+
+[`app/main.ts`](../app/main.ts) 顶部：
 
 ```ts
-// 组件库 CSS 必须排在站点样式之前，同权重时由站点样式覆盖
+// 1. 组件库默认样式（含 58 个 --z-* 默认 token）
 import 'zenless-ui/dist/index.css'
+// 2. ZZZBlog 主题 preset：覆盖 :root 下的 --z-*；必须在 index.css 之后、站点样式之前
+import 'zenless-ui/theme-blog.css'
+// 3. 站点自有样式最后加载，可继续覆盖组件库与 preset
 import '../src/styles/index.less'
 import ZenlessUI, { locale } from 'zenless-ui'
 
-export const createApp = ViteSSG(App, { routes, base }, ({ app, router }) => {
-  // 全局注册 <ZButton> / <ZTag> …，文案切到简体中文
-  app.use(ZenlessUI, { locale: locale.zhCn })
-  // …
-})
+// ViteSSG 的 setup hook 内：
+app.use(ZenlessUI, { locale: locale.zhCn })
 ```
 
-- 组件是**全局注册**的，页面 / 组件里直接写 `<ZButton>`，不用逐个 import
-- 插件可选参数：`isBold`、`isItalic`、`locale`（内置 `zhCn` / `en` / `ja` / `ko` 等）
-- 包本身没有发布类型，补在 [`app/types/zenless-ui.d.ts`](../app/types/zenless-ui.d.ts)（只声明插件、`locale`、`useZenless`、`useMessage` 与组件常量）
+- 组件是**全局注册**的，页面 / 组件里直接写 `<ZButton>`、`<ZTag>` 等，不用逐个 import。
+- 样式顺序不能改：站点大量 `.gf-*.z-button`、`.tool-tag.z-tag`、`.news-cdn .z-dropdown__content` 覆盖与组件库同为 `(0,2,0)` 权重，靠“组件库在前、站点在后”取胜。
+- 主题 preset 与默认 token 都是 `:root` 下的自定义属性，**后加载者生效**，因此 `theme-blog.css` 必须在 `dist/index.css` 之后；站点若要改主题 token，在自己的 Less/CSS 中覆盖同名 `--z-*` 即可。
 
-## 2. 为什么仓库里有 `patches/zenless-ui@1.0.7.patch`
+### 1.3 更新组件库的流程
 
-组件库的 `dist/index.js` 在**模块顶层**直接执行：
+```bash
+# 在组件库分支里改完并验证
+cd ZZZLibraryUI
+pnpm install --frozen-lockfile
+pnpm build        # 产出 dist/index.js、dist/index.css、dist/index.js.map、dist/theme-blog.css
+pnpm test:ssr && pnpm test:types && pnpm check:theme
+pnpm pack         # 产出 zenless-ui-<版本>.tgz（prepack 会自动再构建一次）
 
-```js
-requestAnimationFrame(it);   // it() 内部会用 document.getAnimations()
+# 回到 Blog：替换 tarball、改 package.json 文件名、重新安装并验证
+cd ../Blog
+cp ../ZZZLibraryUI/zenless-ui-1.0.8-zzz.1.tgz vendor/
+# 若版本号变化，同步修改 package.json 的 file:vendor/... 文件名
+pnpm install
+pnpm check && pnpm build
 ```
 
-构建期 `vite-ssg` 会在 Node 里 import 组件库，于是直接崩：
+更完整的同步上游 / 打包约定见 [`../../ZZZLibraryUI/UPSTREAM.md`](../../ZZZLibraryUI/UPSTREAM.md) 与 [`../../ZZZLibraryUI/CHANGELOG.md`](../../ZZZLibraryUI/CHANGELOG.md)。
 
-```text
-ReferenceError: requestAnimationFrame is not defined
-```
+## 2. SSR 与历史补丁（已修复）
 
-patch 只改这一行，浏览器/客户端行为不变：
+- 上游 `1.0.7` 在 `dist/index.js` 模块顶层直接调用 `requestAnimationFrame`（回调内用 `document.getAnimations()`），`vite-ssg` 在 Node 里 import 就会抛 `ReferenceError: requestAnimationFrame is not defined`，所以旧方案需要 `pnpm patch`。
+- 本地分支已在源码修复：`src/utils/animate-sync.js` 只在客户端 `app.use()` 时调用 `startAnimationSync()`，并对 `document` / `getAnimations` / `requestAnimationFrame` 判空；页面隐藏时暂停。
+- 同时修复了 `ZScrollbar` 在 setup 阶段读取 `document` 的问题（`getScrollbarWidth` 移入 `onMounted`），因此 `ZScrollbar / ZSelect / ZModal / ZDrawer / ZMenu` 现在都可以在 Node SSR 中渲染；旧文档“ZScrollbar 的 document 只在客户端交互时触发”的说法不准确，已按当前实现更正。
+- **Blog 不再需要任何 SSR 补丁**；若未来升级上游版本，先跑 `pnpm build`（含 `vite-ssg`）确认 `requestAnimationFrame` 守卫仍在。
 
-```js
-if (typeof window !== "undefined") requestAnimationFrame(it);
-```
+## 3. 可用组件与能力
 
-- 版本固定在 `package.json` → `pnpm.patchedDependencies`，补丁文件是 [`patches/zenless-ui@1.0.7.patch`](../patches/zenless-ui@1.0.7.patch)
-- **升级组件库时必须重新确认这一行**；上游没修就重新 `pnpm patch zenless-ui@<版本>` 再打一次
-- 不要手工改 `node_modules/zenless-ui`：重新 `pnpm install` 会被还原
-
-## 3. 可用组件
+组件库共 40 个全局组件（可具名导入），与上游 1.0.7 的 `.z-*` 类名、组件名保持兼容：
 
 | 分类 | 组件 |
 | --- | --- |
@@ -59,17 +73,59 @@ if (typeof window !== "undefined") requestAnimationFrame(it);
 | 布局 / 滚动 | `ZScrollbar`、`ZCollapse` + `ZCollapseItem`、`ZTabs` + `ZTabPanel`、`ZBacktop` |
 | 导航 | `ZMenu` + `ZMenuItem` + `ZSubMenu`、`ZDropdown` + `ZDropdownItem`、`ZPagination` |
 | 表单 | `ZInput`、`ZTextarea`、`ZSelect` + `ZOption`、`ZRadio` / `ZRadioGroup` / `ZRadioButton`、`ZCheckbox` / `ZCheckboxGroup` / `ZCheckboxButton`、`ZSwitch`、`ZSlider`、`ZForm` + `ZFormItem` |
-| 反馈 | `ZTooltip`、`ZModal`、`ZDrawer`、`ZMessage`（配合 `useMessage()`）、`ZProgress` |
+| 反馈 | `ZTooltip`、`ZModal`、`ZDrawer`、`ZMessage`（具名导出 / `useMessage()`）、`ZProgress` |
 | 数据 | `ZTable` + `ZTableColumn` |
 
-## 4. 用法示例
+本分支新增 / 修复的能力：
+
+- **ZIcon**：保留 25 个字体图标（`home` / `search` / `loading` / `error` / `success` / `check` / `close` / `undo` / `plus` / `circle-plus` / `minus` / `circle-minus` / `arrow-left|right|top|bottom` / `caret-left|right|top|bottom` / `info` / `bold` / `italic` / `visible` / `invisible`），并新增 7 个内置 SVG 回退：`menu`、`grid`、`monitor`、`users`、`play`、`code`、`chevron`。图标节点带 `aria-hidden="true"`，需要语义时由使用方提供 `aria-label` 或可见文字。
+- **ZDropdown / ZDropdownItem**：`ZDropdownItem` 新增 `selected?: boolean`（选中态，primary 底 + 黑字）；`ZDropdown` 支持 Esc 关闭、ArrowUp / ArrowDown 移动、Enter / Space 选择、焦点归还、`aria-haspopup` / `aria-expanded` / `role="menu"` / `inert` 与卸载监听清理。Blog 原有的 `trigger="click"`、`:hide-on-command="false"`、手动 `is-active` 高亮继续兼容。
+- **ZProgress**：新增 `gradient?: boolean`（黄绿渐变填充，`--z-gradient-yellow` → `--z-gradient-green`）；默认仍保持上游视觉。
+- **ZLink**：`icon` prop 已实现（在文字前渲染图标）；`click` 在未 `disabled` 时始终触发（带 `href` 也触发，不阻止原生跳转）。
+- **ZMessage / useMessage**：`ZMessage` 可从包根具名导入；新增 `isBold` prop；`useMessage()` 返回可调用函数并带 `success` / `warning` / `error`，支持 `useMessage(payload, type?)` 与 `{ message, type, duration }` 载荷；SSR / 无 DOM 环境安全。
+- **ZRadio / ZCheckbox**：补齐 `label` prop；`ZRadioGroup` 不再重复 emit `update:modelValue`。
+- **焦点环**：`packages/theme/focus.css` 为按钮、链接、下拉项、输入框与 radio/switch 可见 label 提供统一 `:focus-visible` 环（使用 `--z-focus-ring-*` token，`:where()` 低权重，Blog 现有焦点环覆盖仍胜出）。
+- **类型**：`types/index.d.ts` 覆盖 40 个组件、插件、`locale`、`useZenless`、`useMessage` 与 `GlobalComponents`，不再需要手写 `declare module 'zenless-ui'`。
+
+Blog 当前实际使用的组件集中在 4 个文件：`ToolsPage.vue`、`EntertainmentPage.vue`、`AppHeader.vue`、`news/NewsFeed.vue`（`ZButton / ZTag / ZLink / ZIcon / ZDropdown / ZDropdownItem / ZPattern`）。
+
+## 4. 主题 token 与 Blog preset
+
+- 默认 token：[`../../ZZZLibraryUI/packages/theme/tokens.css`](../../ZZZLibraryUI/packages/theme/tokens.css)（58 个 `--z-*`，默认值等于上游 1.0.7 的实际生效视觉）。
+- Blog preset：[`../../ZZZLibraryUI/packages/theme/preset-blog.css`](../../ZZZLibraryUI/packages/theme/preset-blog.css)（36 个 `:root` 覆盖，构建后为 `dist/theme-blog.css`，包导出 `zenless-ui/theme-blog.css`）。
+- 不加载 preset 时视觉与上游 1.0.7 一致；Blog 加载 preset 后：
+
+| token | 默认（上游） | Blog preset | 用途 |
+| --- | --- | --- | --- |
+| `--z-color-primary` / `--z-color-physical` | `#008bff` / `#f0d12a` | `#f1d801` | primary / physical 按钮、标签、链接、进度 |
+| `--z-color-success` | `#00cc0d` | `#6bbd00` | 成功态、焦点环等 |
+| `--z-color-warning` | `#ffc300` | `#ffe94a` | 高亮 / hover 黄 |
+| `--z-gradient-yellow` / `--z-gradient-green` | `#ffea00` / `#91bc00` | `#f1d801` / `#6bbd00` | 高亮 / 按压动画渐变 |
+| `--z-color-border` / `--z-color-surface` / `--z-color-surface-strong` | `#333` / `#1c1c1c` / `#323232` | `#333` / `#0b0b0b` / `#101010` | 描边与深色表面 |
+| `--z-color-text` / `--z-color-text-muted` | `#fff` / `#808080` | `#d8d5cf` / `#9a9a9a` | 正文 / 次级文字 |
+| `--z-focus-ring-color` / width / offset | `#008bff` / `2px` / `3px` | `#6bbd00` / `2px` / `3px` | 焦点环 |
+| `--z-skew-angle` | `-20deg` | `-28deg` | 斜切高亮 / 动画 |
+| `--z-animate-color-duration` / `--z-animate-size-duration` | `1s` / `0.33s` | `1.48s` / `0.68s` | 高亮动画节奏 |
+
+- 这些 token 通过 `var(--z-*, 上游原值)` 在组件 SCSS 中生效；`packages/theme/animation.scss` 的 `z_ani_*` 关键帧也用 token（**不要重命名 `z_ani_*`**，`animate-sync` 按动画名同步 `currentTime`）。
+- Blog 的站点个性化（工具卡 / 游戏卡两套构图、切角 `clip-path`、尺寸与间距、`//` 前缀等）仍留在 `Blog/src/styles/`，没有搬进组件库。
+
+## 5. 用法示例
 
 ```vue
 <template>
-  <ZButton type="primary" highlight>提交</ZButton>
+  <ZButton type="physical" highlight>提交</ZButton>
   <ZTag type="primary" plain>绝区零</ZTag>
-  <ZBadge :value="5"><ZButton>消息</ZButton></ZBadge>
-  <ZProgress :percent="62" />
+  <ZIcon name="grid" :size="16" color="success" />
+  <ZProgress :percent="62" gradient />
+  <ZLink href="https://example.com" icon="chevron" target="_blank" rel="noopener noreferrer">查看</ZLink>
+  <ZDropdown trigger="click" :hide-on-command="false" @command="choose">
+    <ZButton hollow icon="arrow-bottom">切换</ZButton>
+    <template #dropdown>
+      <ZDropdownItem command="a" :selected="current === 'a'">选项 A</ZDropdownItem>
+      <ZDropdownItem command="b" :selected="current === 'b'">选项 B</ZDropdownItem>
+    </template>
+  </ZDropdown>
 </template>
 ```
 
@@ -78,82 +134,49 @@ if (typeof window !== "undefined") requestAnimationFrame(it);
 ```ts
 import { useMessage, useZenless } from 'zenless-ui'
 
-const zenless = useZenless()   // { isBold, isItalic, locale }
-const message = useMessage()   // 轻提示，节点挂到 body
-void zenless
-void message
+const message = useMessage()
+message('保存成功')
+message('出错了', 'error')
+message.success('完成')
+
+const zenless = useZenless()   // { isBold, isItalic, locale }；未安装插件时为 undefined
 ```
 
-## 5. 注意事项
+## 6. 站点覆盖约定（Blog 依赖的“隐性公共 API”）
 
-- **CSS 顺序**：`zenless-ui/dist/index.css` 在 `src/styles/index.less` 之前引入；组件库自带一行 `* { margin: 0; padding: 0; box-sizing: border-box }`，已确认不影响现有页面（Tailwind preflight 本来就有同类重置，站点样式带 class 优先级更高）
-- **体积**：`dist/index.css` ≈ 76 KB、`dist/index.js` ≈ 78 KB（gzip 约 12 KB / 25 KB），全量进首屏；npm 包只有一个 bundle，即使只用一两个组件也无法按需拆分
-- **桌面端风格**：组件按绝区零桌面端设计（尺寸偏大、hover 效果多），移动端要自己在页面里补媒体查询
-- **SSR**：插件在 `ViteSSG` 的 hook 里注册，服务端渲染也会注册；已验证 `<ZButton>` / `<ZTag>` / `<ZProgress>` 能进预渲染 HTML。组件内部若直接用 `document`（如 `ZMessage`、`ZScrollbar`），只在客户端交互时触发，不要在 setup 顶层调用
-- 样式带 `data-v-*` scope，基本不会和站点 class 冲突
+以下类名 / 结构被 Blog 样式或模板直接依赖，组件库维护时**不要改名或破坏**：
 
-## 6. 落地案例：娱乐页游戏卡
+- `.z-button` 与修饰类 `.z-button--physical` / `--hollow` / `--default` / `--round` / `--circle`、内部 `.z-button__content`、`.z-button__icon`；
+- `.z-tag` 及 `.z-tag__content`；`.z-link`；`.z-dropdown__content`、`.z-dropdown-item`；`.z-pattern--stripes`；`.z-icon-*`。
+- **不要提高组件样式权重**、不要加 `!important`，也不要改变“组件库 CSS 在前、站点样式在后”的顺序；否则 Blog 的覆盖会失效。
+- **不要给按钮加切角 / 斜块**（历史决定：两版形状改造在 48px 高度上都更差，已回滚；只调尺寸与配色）。
+- 游戏卡（`gf-*`）与工具卡（`tools-*`）是两套刻意区分的构图，样式前缀不要合并。
+- Blog 目前仍保留 `app/components/GameIcon.vue`（grid / monitor / users 等内联 SVG）与图床下拉的手动 `is-active` 高亮；组件库的新能力（`ZIcon` SVG 回退、`ZDropdownItem.selected`）已经可用，后续可再评估是否替换，但本轮未改这些页面代码。
+- **更正**：Blog 的“查看源码”胶囊描边（`border-radius: 9999px` + `1px solid #333`）是站点 [`src/styles/ent-games.less`](../src/styles/ent-games.less) 的 `.gf-repo.z-link` 自绘，不是组件库原生样式；组件库 `.z-link` 原生只提供 inline-flex 布局、`type="physical"` 颜色等。
+- 图标字体实际 charset 有 26 个码位、25 个可用图标名（`e627` 为未使用的重复定义，已从 CSS 去掉）；7 个缺失字形由 `ZIcon` 的 SVG 回退提供。
 
-[`app/pages/EntertainmentPage.vue`](../app/pages/EntertainmentPage.vue) 的两张游戏卡（齿轮汉诺塔 / 绝区零圆球碰碰擂台）已改用组件库：
-
-> 2026-12-05 起卡片改成「海报式」布局：`gf-cover`（立绘铺底 + 压字）+ `gf-body`（描述 / 标签 / 一行操作）。
-> 与工具页的「工具格」卡刻意用两套构图：游戏卡是上下两段海报、双切角、大立绘；
-> 工具卡是网格里的紧凑卡片、单切角、小图标 + 操作行。2026-12-05 晚按需求去掉全部装饰性序号（`01 / 02`、`FEATURED GAME 01`）。
-
-| 位置 | 组件 | 说明 |
-| --- | --- | --- |
-| 卡面底纹 | `ZPattern type="stripes"`（`.gf-texture`） | 极淡斜纹，`mask-image` 只在上半部显影；不承载任何信息 |
-| 封面立绘 | `<img class="gf-art">` | 绝对定位压在 `.gf-cover` 里，居中、底部轻微出边；封面暗场 `.gf-veil` 负责压字可读 |
-| 状态 | `ZTag size="small"` | 左上角「可在线游玩」，带绿点与 `backdrop-filter` 磨砂底 |
-| 类型 / 平台 / 性质 | `ZTag size="small"` + 自建 `GameIcon` | **只显示图标 + 值**；标签文字降级为 `.gf-sr`（只给读屏用），`title` 属性保留悬停提示 |
-| 原作 | `ZTag size="small"` + `ZLink type="physical"` | 作者名链到 GitHub；与其余 chip 同级 |
-| 开始游戏 | `ZButton type="physical" size="large"` | **保留组件库原生的 physical 按钮**（酸性黄 + 斜体粗黑 + 箭头），只调高度 / 内边距到 3rem / 1.9rem；`<button>` 不能带 href，点击走 `window.open(url, '_blank', 'noopener,noreferrer')` |
-| 查看源码 | `ZLink` | 原生胶囊描边样式（`border-radius: 9999px` + 1px `#333`），箭头在前；悬浮转酸性黄。真正的 `<a href>`，保留新标签页 / 右键复制 |
-| 图标 | `app/components/GameIcon.vue`（内联 SVG） | 组件库的 `material_symbols` 是码位子集，没有 grid / monitor / users，这 3 个 chip 图标由自建组件用 16×16 SVG 画 |
-
-- **按钮为什么不做形状改造**：试过按参考图复刻八边形（`clip-path` 四角切角）和斜置块（`skewX` 的 `::before`）两版，在 48px 高度上都把 UI 做花：切角吃掉 1/3 高度、描边沿斜边断裂、斜块与卡片切角互相抢视线。最终按用户判断回到组件库原生按钮 —— 与工具页同一个按钮语言，全站更统一。**后续不要再给按钮加切角 / 斜块**，要改只调尺寸与配色。
-- 副标题装饰不用手绘笔触（试过两道渐变条，观感很假），改成副标题左侧一枚斜切小色块（`.gf-sub::before`，黄→绿渐变 + `skewX(-24deg)`）
-
-- 样式集中在 [`src/styles/ent-games.less`](../src/styles/ent-games.less)，类名统一 `gf-*`
-- **为什么换前缀**：原来的 `.game-*` 与「二游资讯」`GameCard.vue` 的 `.game-sub` 等撞名，副标题会被资讯卡样式覆盖（变成灰色小字），所以整组改用 `gf-`
-- 主题色：按钮 `type="physical"`（库里最接近站点酸性黄的 `#f0d12a`）；标签 / 链接在站点 CSS 里覆盖为 `#f1d801` / `#6bbd00`
-- 原作数据在 `games` 数组的 `author` + `authorUrl`，与 `meta` 一起渲染
-
-## 7. 落地案例：移动端顶部导航
-
-[`app/components/AppHeader.vue`](../app/components/AppHeader.vue) 的移动端折叠菜单已整体换成组件库：
-
-| 位置 | 组件 | 说明 |
-| --- | --- | --- |
-| 右上角折叠按钮 | `ZButton circle` + `ZIcon` | 收起时黑底棋盘格 + `arrow-bottom`；展开时 `type="physical"` 变黄、图标换成 `close` |
-| 菜单项 | `ZButton` | 整行按钮，当前页 `type="physical"`；内容是「序号 01/02/03 + 标题 + `arrow-right`」 |
-| 搜索框 | 站点原有 `SearchBox` | 非文章页保留在菜单顶部 |
-
-- **图标为什么不是汉堡三条线**：zenless-ui 的 `material_symbols` 是子集字体，字符集只有 25 个码位（`fc-scan` 可查），没有 `menu`，所以用同一套图标里的 `arrow-bottom`（展开）/ `close`（收起）表达折叠状态；要严格复刻汉堡图标只能另加字形
-- **导航方式**：`ZButton` 渲染成 `<button>`，点击走 `router.push(href)` 并收起菜单；同时保留 `aria-expanded` / `aria-controls` / `aria-current`，外点关闭与 `Esc` 关闭照旧
-- 样式在 [`src/styles/mobile-header.less`](../src/styles/mobile-header.less)；旧的 `.mobile-menu-wrapper` / `.nav-mobile` 规则已从 `components.less` 移除，`navList` 也不再需要 `icon` 字段
-
-## 8. 改完自检
+## 7. 改完自检
 
 ```bash
-cd Blog
-npx vue-tsc --noEmit -p tsconfig.json   # 类型
-npx vite-ssg build                      # 会验证 SSR 能否 import 组件库
+cd ZZZLibraryUI
+pnpm install --frozen-lockfile
+pnpm build                 # vite build + copy-theme
+pnpm test:ssr              # Node SSR 冒烟（35 项）
+pnpm test:types            # types/index.d.ts + type-tests
+pnpm check:theme           # token / preset / z_ani / 图标一致性
+
+cd ../Blog
+pnpm check                 # build-content + vue-tsc
+pnpm build                 # fetch-projects + build-content + vite-ssg build + postbuild
 ```
 
-构建后在页面源码里搜 `z-button` / `z-tag`，能搜到说明组件已预渲染。
+构建后在预渲染 HTML 中应能搜到 `z-button` / `z-tag`（如 `dist/tools/index.html`、`dist/entertainment/index.html`），构建 CSS 中应同时出现默认 `--z-color-primary:#008bff` 与 preset 的 `--z-color-primary:#f1d801`（后者生效）。
 
-## 9. 落地案例：二游资讯「图床（CDN）」下拉
+2026-12-15 本地验证记录（含独立验收）：`ZZZLibraryUI` 的 `pnpm install --frozen-lockfile` / `build` / `test:ssr`（35/35）/ `test:types` / `check:theme` 通过；Blog 的 `pnpm install --frozen-lockfile` / `pnpm check` / `pnpm build` 通过；无头 Chromium 核对工具页、游戏卡、390px 移动端、移动导航与二游资讯下拉：主题 token 生效（`--z-color-primary=#f1d801`、`--z-color-success=#6bbd00`）、无横向溢出、无运行时异常；资讯页加载 12 款游戏 / 50 条动态，下拉 5 个 `role=menuitem`，ArrowDown / Escape / aria-expanded / inert 均正常。早前一次探针因外链图床 CDN 的 CORS 偶发未加载资讯数据，属环境限制，不代表页面回归。
 
-[`app/components/news/NewsFeed.vue`](../app/components/news/NewsFeed.vue) 的图床切换已从手写 fixed 定位菜单换成组件库下拉：
+## 8. 维护注意
 
-| 位置 | 组件 | 说明 |
-| --- | --- | --- |
-| 触发器 | `ZButton hollow icon="arrow-bottom"` | 文案是当前图床名；`hollow` 对应黑白棋盘格底 |
-| 下拉容器 | `ZDropdown trigger="click" :hide-on-command="false"` | 点击展开（触屏可用；库默认 hover）。选中命令后不自动收起，点空白处关闭 |
-| 下拉项 | `ZDropdownItem :command="option.key"` | `command` 就是图床 key，`@command="chooseCdn"` 里调 `setCdn()` |
-| 当前项 | `is-active` class | 在 `news.less` 里覆盖成站点酸性黄（`#f1d801` 底 + 黑字） |
-
-- 面板宽度、圆角、动效都由组件库的 scoped CSS 提供；`news.less` 只补 `max-width: calc(100vw - 1.5rem)`、`max-height: 60vh`、`overflow-y: auto` 与外层投影，避免窄屏溢出
-- 旧的 `.news-cdn-track / .news-cdn-menu / .news-cdn-option` 自定义样式，以及 JS 里的固定定位与 scroll / resize 关闭逻辑（`positionCdnMenu` 等）已删除
-- 切换后仍由 `watch(imageCdn)` 触发 `load(true)`，整批资讯从新 CDN 重拉
+- 组件库分支不在 npm 发布；版本号变更时必须同步更新 Blog `package.json` 里的 tarball 文件名与 `vendor/` 文件。
+- `ZZZLibraryUI` 是独立 git 仓库，`origin` 仍指向上游 `https://github.com/ChrisChan13/zenless-ui`，**不要误推到上游**；上游同步流程见 [`../../ZZZLibraryUI/UPSTREAM.md`](../../ZZZLibraryUI/UPSTREAM.md)。
+- 不要手工改 `Blog/node_modules/zenless-ui`；重新 `pnpm install` 会被 tarball 还原。
+- 已知未覆盖的无障碍项：`ZMenu` / `ZTabs` / `ZCollapse` / `ZSlider` 等组件的键盘可达性、`ZRadio / ZCheckbox / ZSwitch` 隐藏原生 input 的 `tabindex`（当前 `focus.css` 已准备 `:has(:focus-visible)` 样式）等，后续按需处理。

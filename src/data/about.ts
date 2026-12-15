@@ -35,7 +35,7 @@ export const aboutInfo: AboutGroup[] = [
                     {
                         title: 'Zenless UI',
                         url: '/img/icons/zenless-ui.png',
-                        description: '仿《绝区零》风格的 Vue 3 组件库：按钮、标签、下拉、抽屉等全局注册；升级版本要同步 SSG 补丁（见 docs/zenless-ui.md）。'
+                        description: '仿《绝区零》风格的 Vue 3 组件库：按钮、标签、下拉、抽屉等全局注册；本站使用本地维护分支 ZZZLibraryUI（1.0.8-zzz.1，vendor tarball 接入，已含 SSR 修复与类型）。'
                     },
                 ]
             },

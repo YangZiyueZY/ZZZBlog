@@ -26,7 +26,7 @@
     "katex": "^0.16.22",
     "vue": "3.5.46",
     "vue-router": "4.6.5",
-    "zenless-ui": "1.0.7"
+    "zenless-ui": "file:vendor/zenless-ui-1.0.8-zzz.1.tgz"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -77,9 +77,6 @@
       "esbuild",
       "sharp",
       "workerd"
-    ],
-    "patchedDependencies": {
-      "zenless-ui@1.0.7": "patches/zenless-ui@1.0.7.patch"
-    }
+    ]
   }
 }

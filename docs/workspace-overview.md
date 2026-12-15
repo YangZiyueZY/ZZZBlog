@@ -20,6 +20,9 @@
 ├── ZZZBlogComments/          # 评论 / 浏览统计 Worker + D1（独立子项目，不在 GitHub）
 │   ├── src/  test/  schema.sql  wrangler.toml
 │   └── .dev.vars             # 本地密钥（gitignore）
+├── ZZZLibraryUI/             # zenless-ui 本地维护分支（1.0.8-zzz.1；Blog 通过 vendor tarball 使用）
+│   ├── README.md / UPSTREAM.md / CHANGELOG.md
+│   └── dist/  types/          # 构建产物与类型声明（dist 不进 git）
 ├── 长期记忆/                 # 整个工作区的记忆（博客 + 后台 + 部署 + 运维）
 │   ├── README.md             # 索引
 │   └── project-memory.md / deployment.md / pagescms-* / static-assets.md / operations-runbook.md / decision-log.md

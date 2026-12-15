@@ -361,7 +361,7 @@ SITE_BASE=/ZZZBlog SITE_URL=https://yangziyuezy.github.io pnpm build && pnpm pre
 - [vite-plugin-pwa](https://vite-pwa-org.netlify.app) — PWA 与离线缓存
 - [feed](https://github.com/jpmonette/feed) — RSS 生成
 - [zod](https://zod.dev) — frontmatter 校验
-- [Zenless UI](https://chrischan13.github.io/zenless-ui/) — 仿绝区零 Vue 3 组件库（全局注册；SSG 补丁与用法见 [docs/zenless-ui.md](docs/zenless-ui.md)）
+- [Zenless UI](https://chrischan13.github.io/zenless-ui/) — 仿绝区零 Vue 3 组件库（全局注册；本站使用本地维护分支 `ZZZLibraryUI` 的 `1.0.8-zzz.1` vendor tarball，已含 SSR 修复、类型与主题 preset，用法见 [docs/zenless-ui.md](docs/zenless-ui.md)）
 - [sharp](https://sharp.pixelplumbing.com) — 构建期图片处理
 - [Cloudflare Workers](https://workers.cloudflare.com) + [D1](https://developers.cloudflare.com/d1/) — 评论后端与数据库
 

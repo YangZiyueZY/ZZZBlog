@@ -26,7 +26,7 @@
 | 框架 | Vue 3.5 + Vite 8 + vite-ssg（构建期预渲染） |
 | 语言 | TypeScript（`vue-tsc --noEmit` 校验） |
 | 样式 | Less（`src/styles/*.less`）+ Tailwind 少量原子类 |
-| 组件库 | zenless-ui 1.0.7（`ZButton/ZTag/ZDropdown/ZPattern/ZIcon/ZLink`） |
+| 组件库 | zenless-ui（当时为 1.0.7；2026-12-15 已升级为本地维护分支 `ZZZLibraryUI` 1.0.8-zzz.1，仍用 `ZButton/ZTag/ZDropdown/ZPattern/ZIcon/ZLink`） |
 | 部署 | GitHub Pages（默认）/ CF Pages / Netlify / Vercel / Firebase，**纯静态**，无服务端 |
 
 ### 2.2 相关文件
