@@ -1,0 +1,286 @@
+/* =========================================================
+   Cos 画廊 · 搜索行 + 二步筛选关键词（服务端 keywords）
+   ---------------------------------------------------------
+   与筛选面板同一套语汇：细边框面板 + 等宽 kicker + 酸性黄强调。
+   ========================================================= */
+
+.cos-search-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+  padding: 0.5rem 0.7rem;
+  background: #0b0b0b;
+  border: 1px solid #2a2a2a;
+  border-radius: 0.9rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.cos-search-icon {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  color: #8a8a8a;
+}
+
+.cos-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 2.1rem;
+  padding: 0 0.6rem;
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.8rem;
+  background: #141414;
+  border: 1px solid #2c2c2c;
+  border-radius: 0.5rem;
+  outline: none;
+  transition: border-color 0.18s ease;
+
+  &::placeholder {
+    color: #6f6f6f;
+  }
+
+  &:focus {
+    border-color: #f1d801;
+  }
+}
+
+.cos-search-btn,
+.cos-search-clear {
+  flex: 0 0 auto;
+  height: 2.1rem;
+  padding: 0 0.95rem;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-style: italic;
+  font-weight: 900;
+  border-radius: 2rem;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.cos-search-btn {
+  color: #080808;
+  background: #f1d801;
+  border: 1px solid #f1d801;
+
+  &:hover:not(:disabled) {
+    background: #ffe94a;
+  }
+}
+
+.cos-search-clear {
+  color: #9a9a9a;
+  background: transparent;
+  border: 1px solid #333;
+
+  &:hover {
+    color: #fff;
+    border-color: #f1d801;
+  }
+}
+
+/* ===== 二步筛选行 ===== */
+.cos-kw-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  margin-top: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  background: #0b0b0b;
+  border: 1px solid #2a2a2a;
+  border-radius: 0.9rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.cos-kw-label {
+  flex: 0 0 auto;
+  padding-top: 0.55rem;
+  color: #6b6b6b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+}
+
+.cos-kw-main {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.cos-kw-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.cos-kw-input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  height: 2.1rem;
+  padding: 0 0.6rem;
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.78rem;
+  background: #141414;
+  border: 1px solid #2c2c2c;
+  border-radius: 0.5rem;
+  outline: none;
+  transition: border-color 0.18s ease;
+
+  &::placeholder {
+    color: #6f6f6f;
+  }
+
+  &:focus {
+    border-color: #f1d801;
+  }
+}
+
+.cos-kw-btn {
+  flex: 0 0 auto;
+  height: 2.1rem;
+  padding: 0 0.85rem;
+  color: #cfcac2;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-style: italic;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid #333;
+  border-radius: 2rem;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+
+  &:hover:not(:disabled) {
+    color: #f1d801;
+    background: rgba(241, 216, 1, 0.06);
+    border-color: #f1d801;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+}
+
+.cos-kw-count {
+  margin-left: auto;
+  color: #6f6f6f;
+  font-size: 0.62rem;
+  white-space: nowrap;
+
+  &.is-on {
+    color: #f1d801;
+    font-style: italic;
+    font-weight: 800;
+  }
+}
+
+.cos-kw-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cos-kw-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.12rem 0.2rem 0.12rem 0.5rem;
+  color: #f1d801;
+  font-size: 0.66rem;
+  font-style: italic;
+  font-weight: 800;
+  background: rgba(241, 216, 1, 0.08);
+  border: 1px solid rgba(241, 216, 1, 0.35);
+  border-radius: 2rem;
+}
+
+.cos-kw-chip-x {
+  display: inline-flex;
+  width: 1.15rem;
+  height: 1.15rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: #cfcac2;
+  font-family: inherit;
+  font-size: 0.8rem;
+  line-height: 1;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: color 0.16s ease, background 0.16s ease;
+
+  &:hover {
+    color: #080808;
+    background: #f1d801;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+}
+
+.cos-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+
+  button {
+    margin-top: 1.1rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .cos-kw-row {
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.55rem 0.65rem;
+  }
+
+  .cos-kw-label {
+    padding-top: 0;
+  }
+
+  .cos-kw-count {
+    margin-left: 0;
+  }
+
+  .cos-search-row {
+    padding: 0.45rem 0.55rem;
+  }
+
+  .cos-search-input,
+  .cos-search-btn,
+  .cos-search-clear {
+    height: 2rem;
+  }
+}

@@ -79,6 +79,8 @@ watch(activeTab, (tab) => {
     url.searchParams.set('tab', 'pixiv')
     url.searchParams.delete('game')
     url.searchParams.delete('source')
+    url.searchParams.delete('keyword')
+    url.searchParams.delete('keywords')
   } else {
     // 其它页签：清掉 tab、Cos 画廊的筛选参数与 Pixiv 的深链参数，避免留下无意义的链接；
     // 回第一页签时连 #publisher= 深链残留一起清掉
@@ -88,6 +90,8 @@ watch(activeTab, (tab) => {
     url.searchParams.delete('view')
     url.searchParams.delete('id')
     url.searchParams.delete('q')
+    url.searchParams.delete('keyword')
+    url.searchParams.delete('keywords')
     if (tab === 'games') url.hash = ''
   }
   window.history.replaceState(window.history.state, '', url)

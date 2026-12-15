@@ -411,3 +411,51 @@
     height: 0.68rem;
   }
 }
+
+/* =========================================================
+   帖子标签（点标签 → 加入二步筛选）
+   ========================================================= */
+
+.cos-post-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cos-post-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.06rem 0.42rem;
+  color: #9a9a9a;
+  font-family: inherit;
+  font-size: 0.58rem;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.6;
+  background: rgba(241, 216, 1, 0.05);
+  border: 1px solid rgba(241, 216, 1, 0.22);
+  border-radius: 2rem;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+
+  &:hover {
+    color: #f1d801;
+    background: rgba(241, 216, 1, 0.1);
+    border-color: #f1d801;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f1d801;
+    outline-offset: 2px;
+  }
+
+  &--more {
+    color: #6f6f6f;
+    background: transparent;
+    border-color: #2c2c2c;
+    cursor: default;
+  }
+}

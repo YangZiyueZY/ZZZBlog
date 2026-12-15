@@ -11,8 +11,8 @@ import type { CosFilterState, CosGameEntry } from '../../../src/types/cosgallery
  *
  * 行为与上一版完全一致（CosGallery 依赖，不要改）：
  *  1) 组件契约：props { entries, filter } / emit update:filter；
- *  2) 只渲染当前游戏 meta 里真实支持的来源，且过滤掉 search（需要 keyword，本版没有搜索框）；
- *  3) 三级联动回落（保留榜单 → hot → 首项）；
+ *  2) 只渲染当前游戏 meta 里真实支持的来源（含 search：五家均已支持，搜索词由 CosGallery 的搜索行负责）；
+ *  3) 三级联动回落（保留榜单 → hot → 非 search 首项）；
  *  4) 每行 role="tablist" + roving tabindex + ←/→/Home/End（与 PublisherTabs 同一套键盘语义）。
  */
 
@@ -61,9 +61,8 @@ const games = computed<CosGameEntry[]>(() =>
   providers.value.find((option) => option.id === activeProviderId.value)?.games ?? [],
 )
 
-/** 榜单行：search 需要 keyword 参数，本版没有搜索框，先不呈现（避免点了必然 400） */
-const visibleSources = (entry: CosGameEntry | null) =>
-  (entry?.game.sources ?? []).filter((source) => source.id !== 'search')
+/** 榜单行：全部来源都呈现（search 选中后由 CosGallery 显示搜索行，未填关键词不发请求） */
+const visibleSources = (entry: CosGameEntry | null) => entry?.game.sources ?? []
 
 const sources = computed(() => visibleSources(activeEntry.value))
 
@@ -75,12 +74,16 @@ const summary = computed(() => {
   return [entry.provider.name, entry.game.name, label].filter(Boolean).join(' · ')
 })
 
-/** 换游戏 / 换数据源后的榜单回落顺序：保留当前榜单 → hot → 该游戏的第一项 */
+/** 换游戏 / 换数据源后的榜单回落顺序：保留当前榜单 → hot → 非 search 首项 → 首项 */
 function pickSource(entry: CosGameEntry): string {
   const list = visibleSources(entry)
-  if (list.some((source) => source.id === props.filter.source)) return props.filter.source
+  // 切源 / 切游戏不保留 search（它会清空搜索词，留着只会落到「未填关键词」提示态）
+  if (props.filter.source !== 'search' && list.some((source) => source.id === props.filter.source)) {
+    return props.filter.source
+  }
   const hot = list.find((source) => source.id === 'hot')
-  return (hot ?? list[0])?.id ?? ''
+  const firstNonSearch = list.find((source) => source.id !== 'search')
+  return (hot ?? firstNonSearch ?? list[0])?.id ?? ''
 }
 
 /** 只在真正变化时上抛：CosGallery 自己也会去重，但没必要制造多余渲染 */

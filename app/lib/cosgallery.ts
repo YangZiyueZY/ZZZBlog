@@ -376,6 +376,13 @@ function normalizePost(raw: unknown, fallbackProvider: string): CosPost | null {
   }
   if (postType !== null) post.post_type = postType
   if (video) post.video = video
+  // v1.2 兼容加字段：标签与正文纯文本（供展示与服务端二步筛选）
+  const tags = Array.isArray(raw.tags)
+    ? raw.tags.map((item) => asString(item).trim()).filter(Boolean)
+    : []
+  if (tags.length) post.tags = tags
+  const text = asString(raw.text)
+  if (text) post.text = text
   return post
 }
 
@@ -410,7 +417,12 @@ function normalizeFeed(raw: unknown, params: CosFilterState): CosFeed {
     cache: asString(raw.cache),
     posts,
   }
-  return keyword ? { ...base, keyword } : base
+  if (keyword) base.keyword = keyword
+  if (Array.isArray(raw.keywords)) {
+    const keywords = raw.keywords.map((item) => asString(item).trim()).filter(Boolean)
+    if (keywords.length) base.keywords = keywords
+  }
+  return base
 }
 
 /* ===== localStorage 缓存 ===== */
@@ -510,9 +522,41 @@ export function defaultCosFilter(meta: CosMeta): CosFilterState {
   return { provider: provider.id, game: game.id, source: source?.id ?? '' }
 }
 
-/** 缓存键 / 去重键：provider|game|source */
-export function cosFilterKey(filter: CosFilterState): string {
-  return [filter.provider, filter.game, filter.source].join('|')
+/**
+ * 二步筛选关键词归一化：支持逗号 / 中文逗号一次拆多个，
+ * trim、去前导 #、忽略空串、大小写不敏感去重（保留首次出现的写法与顺序）。
+ */
+export function normalizeCosKeywords(input: string[] | string | undefined): string[] {
+  const raw = Array.isArray(input) ? input : input ? [input] : []
+  const out: string[] = []
+  const seen = new Set<string>()
+  for (const item of raw) {
+    for (const part of String(item ?? '').split(/[,，]/)) {
+      const word = part.trim().replace(/^#+/, '').trim()
+      if (!word) continue
+      const lower = word.toLowerCase()
+      if (seen.has(lower)) continue
+      seen.add(lower)
+      out.push(word)
+    }
+  }
+  return out
+}
+
+/**
+ * 缓存键 / 去重键：provider|game|source，带搜索词 / 二步筛选时追加。
+ * keywords 参与缓存键（与上游一致），否则同一榜单的不同筛选会互相覆盖。
+ */
+export function cosFilterKey(
+  filter: CosFilterState,
+  extras?: { keyword?: string; keywords?: string[] },
+): string {
+  const parts = [filter.provider, filter.game, filter.source]
+  const keyword = (extras?.keyword ?? '').trim()
+  if (keyword) parts.push('k=' + keyword)
+  const keywords = normalizeCosKeywords(extras?.keywords)
+  if (keywords.length) parts.push('f=' + keywords.join(','))
+  return parts.join('|')
 }
 
 /** GET /api/meta（带本地缓存） */
@@ -553,6 +597,10 @@ export async function loadCosFeed(params: {
   provider: string
   game: string
   source: string
+  /** source=search 的 API 级搜索词 */
+  keyword?: string
+  /** 二步筛选关键词（服务端 AND 匹配，逗号分隔传给 keywords） */
+  keywords?: string[]
   cursor?: string | null
   refresh?: boolean
   signal?: AbortSignal
@@ -566,24 +614,33 @@ export async function loadCosFeed(params: {
     throw new CosApiError('请先选择数据来源、游戏与榜单', { status: 0, code: 'invalid_params' })
   }
 
+  const keyword = (params.keyword ?? '').trim()
+  if (source === 'search' && !keyword) {
+    throw new CosApiError('搜索需要先输入关键词', { status: 0, code: 'invalid_params' })
+  }
+  const keywords = normalizeCosKeywords(params.keywords)
+  const filter: CosFilterState = { provider, game, source }
+  const cacheKey = cosFilterKey(filter, { keyword, keywords })
+
   const cursor = params.cursor?.trim() ?? ''
   const firstPage = cursor === ''
-  const filter: CosFilterState = { provider, game, source }
 
   // 首屏优先吃本地缓存；翻页一律走网络（cursor 是服务端一次性的）
   if (firstPage && !params.refresh) {
-    const cached = readCosFeedCache(cosFilterKey(filter))
+    const cached = readCosFeedCache(cacheKey)
     if (cached) return cached
   }
 
   const query = new URLSearchParams({ provider, game, source })
+  if (keyword) query.set('keyword', keyword)
+  if (keywords.length) query.set('keywords', keywords.join(','))
   if (cursor) query.set('cursor', cursor)
   // refresh=1 让服务端跳过它自己的 60s 缓存
   if (params.refresh) query.set('refresh', '1')
 
   const raw = await fetchJson(`${COS_API_BASE}/api/feed?${query.toString()}`, params.signal)
   const feed = normalizeFeed(raw, filter)
-  if (firstPage) writeCosFeedCache(cosFilterKey(filter), feed)
+  if (firstPage) writeCosFeedCache(cacheKey, feed)
   return feed
 }
 

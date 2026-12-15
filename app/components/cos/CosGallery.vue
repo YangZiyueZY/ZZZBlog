@@ -11,6 +11,7 @@ import {
   loadCosFeed,
   loadCosMeta,
   loadCosPostVideo,
+  normalizeCosKeywords,
   readCosFeedCache,
   writeCosFeedCache,
 } from '../../lib/cosgallery'
@@ -45,6 +46,28 @@ import CosLightbox from './CosLightbox.vue'
 const meta = ref<CosMeta | null>(null)
 const filter = ref<CosFilterState>({ provider: '', game: '', source: '' })
 const posts = ref<CosPost[]>([])
+
+/* ===== 搜索词 / 二步筛选关键词 ===== */
+/** 搜索输入框草稿（未提交） */
+const searchDraft = ref('')
+/** 已生效的搜索词：仅 source=search 时随请求发送 */
+const searchKeyword = ref('')
+/** 二步筛选输入框草稿 */
+const filterDraft = ref('')
+/** 已生效的二步筛选关键词（AND；作为 keywords 交给服务端） */
+const filterKeywords = ref<string[]>([])
+const isSearch = computed(() => filter.value.source === 'search')
+const filterActive = computed(() => filterKeywords.value.length > 0)
+/** 选了搜索源但还没填关键词：不发请求 */
+const searchHint = computed(() => isSearch.value && !searchKeyword.value.trim())
+
+function currentKeyword(): string {
+  return isSearch.value ? searchKeyword.value.trim() : ''
+}
+
+function currentKeywords(): string[] | undefined {
+  return filterKeywords.value.length ? filterKeywords.value.slice() : undefined
+}
 const cursor = ref<string | null>(null)
 const hasMore = ref(false)
 const fetchedAt = ref('')
@@ -222,13 +245,18 @@ const updatedAt = computed(() => {
 const summary = computed(() => {
   if (!posts.value.length) return ''
   const parts = [providerName.value, gameName.value, sourceLabel.value].filter(Boolean)
+  if (isSearch.value && searchKeyword.value.trim()) parts.push(`搜索「${searchKeyword.value.trim()}」`)
+  if (filterActive.value) parts.push(`筛选 ${filterKeywords.value.length} 词`)
   return `共 ${posts.value.length} 帖 · ${parts.join('/')}`
 })
 /** 工具条文案：收藏视图报收藏数；画廊视图有数据报数，没数据说明当前处于哪个阶段 */
 const statText = computed(() => {
   if (view.value === 'favorites') return `共 ${cosFavoriteCount.value} 张收藏`
   if (summary.value) return updatedAt.value ? `${summary.value} · 更新于 ${updatedAt.value}` : summary.value
+  if (searchHint.value) return '输入关键词开始搜索 Cos 作品'
   if (status.value === 'error') return '画廊加载失败'
+  if (status.value === 'ready' && filterActive.value) return '没有符合关键词的帖子'
+  if (status.value === 'ready' && isSearch.value) return '没有搜到相关作品'
   if (status.value === 'ready') return '这家厂商暂时没有作品'
   return '正在连接 CosGallery…'
 })
@@ -314,7 +342,17 @@ async function loadFirst(options: { refresh?: boolean; cache?: boolean } = {}) {
   stopCountdown()
   failure.value = null
 
-  const key = cosFilterKey(filter.value)
+  // 选了搜索源但没填关键词：不发请求，清掉旧结果并展示提示
+  if (searchHint.value) {
+    resetFeed()
+    status.value = 'ready'
+    refreshing.value = false
+    return
+  }
+
+  const keyword = currentKeyword()
+  const keywords = currentKeywords()
+  const key = cosFilterKey(filter.value, { keyword, keywords })
   /** 这次首屏是不是先用本地缓存画的（决定要不要回写缓存） */
   let paintedFromCache = false
   let cached: CosFeed | null = null
@@ -340,6 +378,8 @@ async function loadFirst(options: { refresh?: boolean; cache?: boolean } = {}) {
       provider: filter.value.provider,
       game: filter.value.game,
       source: filter.value.source,
+      keyword,
+      keywords,
       cursor: null,
       refresh: options.refresh,
       signal: ctrl.signal,
@@ -364,7 +404,7 @@ async function loadFirst(options: { refresh?: boolean; cache?: boolean } = {}) {
 async function loadMore() {
   if (!hasMore.value || !cursor.value) return
   if (loadingMore.value || refreshing.value || fuse.value || countdown.value > 0) return
-  if (status.value !== 'ready') return
+  if (status.value !== 'ready' || searchHint.value) return
 
   const current = token
   loadingMore.value = true
@@ -373,6 +413,8 @@ async function loadMore() {
       provider: filter.value.provider,
       game: filter.value.game,
       source: filter.value.source,
+      keyword: currentKeyword(),
+      keywords: currentKeywords(),
       cursor: cursor.value,
       signal: controller?.signal,
     })
@@ -388,6 +430,12 @@ async function loadMore() {
 
 function refresh() {
   if (refreshing.value) return
+  // 失败重试不要带 refresh=1：绕过服务端缓存会让慢查询（搜索）更容易超时/被重置；
+  // 只有用户主动「刷新」已有内容时才强制回源。
+  if (status.value === 'error') {
+    void loadFirst({ cache: false })
+    return
+  }
   void loadFirst({ refresh: true })
 }
 
@@ -410,12 +458,14 @@ watch(sentinelRef, (element) => {
 
 /* ===== 筛选 ↔ URL ===== */
 function readQuery() {
-  if (typeof window === 'undefined') return { game: '', source: '', provider: '' }
+  if (typeof window === 'undefined') return { game: '', source: '', provider: '', keyword: '', keywords: '' }
   const params = new URLSearchParams(window.location.search)
   return {
     game: (params.get('game') ?? '').trim(),
     source: (params.get('source') ?? '').trim(),
     provider: (params.get('provider') ?? '').trim(),
+    keyword: (params.get('keyword') ?? '').trim(),
+    keywords: (params.get('keywords') ?? '').trim(),
   }
 }
 
@@ -437,10 +487,12 @@ function resolveFilter(result: CosMeta): CosFilterState {
   const entry = matches.find((item) => !wanted.provider || item.provider.id === wanted.provider) ?? matches[0]
   if (!entry) return base
 
-  // search 需要 keyword，本版不支持：连同 URL 里的 ?source=search 一起回落
-  const sources = entry.game.sources.filter((item) => item.id !== 'search')
-  const source = sources.find((item) => item.id === wanted.source)
+  // 五家均支持 search：URL 显式带 source=search，或只带 keyword 时优先落到 search
+  const sources = entry.game.sources
+  const wantedSource = wanted.source || (wanted.keyword && sources.some((item) => item.id === 'search') ? 'search' : '')
+  const source = sources.find((item) => item.id === wantedSource)
     ?? sources.find((item) => item.id === base.source)
+    ?? sources.find((item) => item.id !== 'search')
     ?? sources[0]
   return { provider: entry.provider.id, game: entry.game.id, source: source?.id ?? '' }
 }
@@ -452,6 +504,12 @@ function syncQuery() {
   if (filter.value.game) url.searchParams.set('game', filter.value.game)
   if (filter.value.source) url.searchParams.set('source', filter.value.source)
   else url.searchParams.delete('source')
+  // 搜索词只在搜索源下保留；二步筛选关键词逗号连接（深链可复原）
+  const word = isSearch.value ? searchKeyword.value.trim() : ''
+  if (word) url.searchParams.set('keyword', word)
+  else url.searchParams.delete('keyword')
+  if (filterKeywords.value.length) url.searchParams.set('keywords', filterKeywords.value.join(','))
+  else url.searchParams.delete('keywords')
   window.history.replaceState(window.history.state, '', url)
 }
 
@@ -493,9 +551,85 @@ function scrollToPanel() {
   if (getScrollTop() > top) scrollToY(top, true)
 }
 
+/* ===== 搜索 / 二步筛选动作 ===== */
+/** 提交搜索（仅 source=search）：空词不发请求，由 loadFirst 展示提示 */
+function submitSearch() {
+  if (!isSearch.value) return
+  searchKeyword.value = searchDraft.value.trim()
+  syncQuery()
+  scrollToPanel()
+  void loadFirst({ cache: true })
+}
+
+function clearSearch() {
+  searchDraft.value = ''
+  if (!searchKeyword.value) return
+  searchKeyword.value = ''
+  syncQuery()
+  scrollToPanel()
+  void loadFirst({ cache: true })
+}
+
+/** 添加二步筛选关键词（支持逗号 / 中文逗号一次拆多个）：有新增才重新请求 */
+function addFilterKeyword(raw: string): string[] {
+  const added: string[] = []
+  const seen = new Set(filterKeywords.value.map((item) => item.toLowerCase()))
+  for (const word of normalizeCosKeywords(raw)) {
+    const lower = word.toLowerCase()
+    if (seen.has(lower)) continue
+    seen.add(lower)
+    added.push(word)
+  }
+  if (!added.length) return []
+  filterKeywords.value = [...filterKeywords.value, ...added]
+  syncQuery()
+  scrollToPanel()
+  void loadFirst({ cache: true })
+  return added
+}
+
+function submitFilter() {
+  const added = addFilterKeyword(filterDraft.value)
+  if (added.length) filterDraft.value = ''
+}
+
+function removeFilterKeyword(word: string) {
+  const target = normalizeCosKeywords(word)[0]?.toLowerCase() ?? ''
+  if (!target) return
+  const next = filterKeywords.value.filter((item) => item.toLowerCase() !== target)
+  if (next.length === filterKeywords.value.length) return
+  filterKeywords.value = next
+  syncQuery()
+  scrollToPanel()
+  void loadFirst({ cache: true })
+}
+
+function clearFilterKeywords() {
+  filterDraft.value = ''
+  if (!filterKeywords.value.length) return
+  filterKeywords.value = []
+  syncQuery()
+  scrollToPanel()
+  void loadFirst({ cache: true })
+}
+
+/** 点卡片标签：加入二步筛选 */
+function onTag(name: string) {
+  addFilterKeyword(name)
+}
+
 function onFilterChange(next: CosFilterState) {
-  if (cosFilterKey(next) === cosFilterKey(filter.value)) return
+  const prev = filter.value
+  if (cosFilterKey(next) === cosFilterKey(prev)) return
+  const changed = next.provider !== prev.provider || next.game !== prev.game || next.source !== prev.source
   filter.value = next
+  if (changed) {
+    // 切数据源 / 游戏 / 榜单：清掉搜索词与二步筛选（与上游一致），旧游标随 watch 重置
+    searchDraft.value = ''
+    searchKeyword.value = ''
+    filterDraft.value = ''
+    filterKeywords.value = []
+  }
 }
 
 watch(() => cosFilterKey(filter.value), () => {
@@ -517,6 +651,16 @@ async function boot() {
       return
     }
     filter.value = resolved
+    // 深链复原搜索词 / 二步筛选关键词
+    const query = readQuery()
+    filterKeywords.value = normalizeCosKeywords(query.keywords)
+    if (resolved.source === 'search' && query.keyword) {
+      searchDraft.value = query.keyword
+      searchKeyword.value = query.keyword
+    } else {
+      searchDraft.value = ''
+      searchKeyword.value = ''
+    }
   } catch (error) {
     fail(error, () => void boot())
     status.value = 'error'
@@ -587,6 +731,66 @@ onBeforeUnmount(() => {
         @update:filter="onFilterChange"
       />
 
+      <!-- 搜索源（source=search）专属：五家社区都支持，未填关键词时不发请求 -->
+      <form v-if="isSearch" class="cos-search-row" role="search" @submit.prevent="submitSearch">
+        <svg class="cos-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6.2" />
+          <path d="M15.2 15.2 20 20" />
+        </svg>
+        <input
+          v-model="searchDraft"
+          class="cos-search-input"
+          type="search"
+          placeholder="输入关键词后回车搜索 Cos 作品…"
+          aria-label="搜索关键词"
+          autocomplete="off"
+          spellcheck="false"
+          enterkeyhint="search"
+        />
+        <button type="submit" class="cos-search-btn" :disabled="!searchDraft.trim()">搜索</button>
+        <button v-if="searchKeyword || searchDraft" type="button" class="cos-search-clear" @click="clearSearch">清空</button>
+      </form>
+
+      <!-- 二步筛选：关键词拼进上游搜索词，服务端按标题/正文/标签/作者 AND 校验 -->
+      <div class="cos-kw-row" role="group" aria-label="二步筛选关键词">
+        <span class="cos-kw-label" aria-hidden="true">// 筛选</span>
+        <div class="cos-kw-main">
+          <form class="cos-kw-form" @submit.prevent="submitFilter">
+            <input
+              v-model="filterDraft"
+              class="cos-kw-input"
+              type="text"
+              placeholder="加关键词二次筛选（回车添加，可用逗号分隔多个）…"
+              aria-label="二次筛选关键词"
+              autocomplete="off"
+              spellcheck="false"
+              enterkeyhint="enter"
+            />
+            <button type="submit" class="cos-kw-btn" :disabled="!filterDraft.trim()">添加</button>
+            <button
+              type="button"
+              class="cos-kw-btn"
+              :disabled="!filterKeywords.length && !filterDraft"
+              @click="clearFilterKeywords"
+            >清除</button>
+            <span class="cos-kw-count" :class="{ 'is-on': filterActive }">
+              {{ filterActive ? `已筛选 · 本页 ${posts.length} 帖` : '未筛选' }}
+            </span>
+          </form>
+          <ul v-if="filterKeywords.length" class="cos-kw-chips" aria-label="已选筛选关键词">
+            <li v-for="word in filterKeywords" :key="word" class="cos-kw-chip">
+              <span class="cos-kw-chip-text">#{{ word }}</span>
+              <button
+                type="button"
+                class="cos-kw-chip-x"
+                :aria-label="'移除筛选关键词 ' + word"
+                @click="removeFilterKeyword(word)"
+              >×</button>
+            </li>
+          </ul>
+        </div>
+      </div>
+
       <div v-if="countdown > 0" class="cos-notice cos-notice--wait" role="status">
         请求太频繁，{{ countdown }} 秒后自动重试…
       </div>
@@ -622,6 +826,7 @@ onBeforeUnmount(() => {
             :game-name="gameName"
             data-masonry-item
             @open-image="onOpenImage"
+            @tag="onTag"
           />
         </div>
 
@@ -645,6 +850,29 @@ onBeforeUnmount(() => {
           </p>
         </div>
       </template>
+
+      <div v-else-if="searchHint" class="cos-state">
+        <p class="cos-state-title">输入关键词开始搜索</p>
+        <p class="cos-state-desc">当前来源是「搜索」：在上方输入关键词后回车，五家社区的搜索都可用。</p>
+      </div>
+
+      <div v-else-if="filterActive" class="cos-state">
+        <p class="cos-state-title">没有符合关键词的帖子</p>
+        <p class="cos-state-desc">
+          没有帖子同时命中全部关键词。可以删掉一个关键词，或清除筛选回到全部。
+        </p>
+        <div class="cos-state-actions">
+          <button v-if="hasMore" type="button" :disabled="loadingMore" @click="loadMore">
+            {{ loadingMore ? '加载中…' : '继续加载下一页' }}
+          </button>
+          <button type="button" @click="clearFilterKeywords">清除筛选</button>
+        </div>
+      </div>
+
+      <div v-else-if="isSearch" class="cos-state">
+        <p class="cos-state-title">没有搜到相关作品</p>
+        <p class="cos-state-desc">换个关键词再试一次，或切换数据源 / 游戏看看。</p>
+      </div>
 
       <div v-else class="cos-state">
         <p class="cos-state-title">这家厂商暂时没有作品</p>

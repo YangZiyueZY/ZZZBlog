@@ -85,6 +85,10 @@ export interface CosPost {
   post_type?: number
   /** 视频帖元信息；非视频帖为 null */
   video?: CosVideo | null
+  /** 帖子标签 / 话题 / hashtag（米游社 topics、库街区 topicList、HoYoLAB topics、X hashtags）；无则空数组 */
+  tags?: string[]
+  /** 正文纯文本（服务端二步筛选的匹配字段之一）；可能为空串 */
+  text?: string
 }
 
 /** GET /api/feed */
@@ -92,7 +96,6 @@ export interface CosFeed {
   provider: string
   game: string
   source: string
-  keyword?: string
   cursor: string | null
   next_cursor: string | null
   has_more: boolean
@@ -100,6 +103,10 @@ export interface CosFeed {
   fetched_at: string
   /** HIT / MISS / STALE / BYPASS */
   cache: string
+  /** 搜索源（source=search）的 API 级关键词 */
+  keyword?: string
+  /** 服务端回显的二步筛选关键词（AND） */
+  keywords?: string[]
   posts: CosPost[]
 }
 

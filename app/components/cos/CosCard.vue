@@ -25,6 +25,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (event: 'open-image', payload: { post: CosPost; index: number }): void
+  /** 点标签 → 父组件把它加进二步筛选关键词 */
+  (event: 'tag', name: string): void
 }>()
 
 /** 卡内展示的图片：优先 post.images 里 url 非空的项；都没有就退到封面，再没有就是无图占位卡 */
@@ -47,6 +49,11 @@ const tiles = computed(() => images.value.map((image, index) => ({ image, index 
 
 const accent = computed(() => providerAccent(props.post.provider))
 const video = computed(() => (isVideoPost(props.post) ? props.post.video : null))
+/** 标签最多显示 6 个，其余收成 +N */
+const MAX_TAGS = 6
+const tags = computed(() => (Array.isArray(props.post.tags) ? props.post.tags.filter(Boolean) : []))
+const shownTags = computed(() => tags.value.slice(0, MAX_TAGS))
+const hiddenTagCount = computed(() => Math.max(0, tags.value.length - MAX_TAGS))
 const time = computed(() => formatCosTime(props.post.created_at))
 const initial = computed(() => props.post.title.trim().slice(0, 1) || '#')
 const stamp = computed(() => {
@@ -236,6 +243,21 @@ async function onDownload(event: MouseEvent, index: number) {
         rel="noopener noreferrer"
         :title="post.title"
       >{{ post.title || '未命名作品' }}</a>
+
+      <ul v-if="tags.length" class="cos-post-tags" aria-label="帖子标签">
+        <li v-for="tag in shownTags" :key="tag">
+          <button
+            type="button"
+            class="cos-post-tag"
+            :title="'按「' + tag + '」筛选'"
+            :aria-label="'添加筛选关键词：' + tag"
+            @click="emit('tag', tag)"
+          >#{{ tag }}</button>
+        </li>
+        <li v-if="hiddenTagCount">
+          <span class="cos-post-tag cos-post-tag--more" :title="tags.slice(MAX_TAGS).join('、')">+{{ hiddenTagCount }}</span>
+        </li>
+      </ul>
 
       <span class="cos-post-foot">
         <span class="cos-post-author">{{ post.author || '匿名' }}</span>
