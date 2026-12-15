@@ -177,6 +177,6 @@ pnpm build                 # fetch-projects + build-content + vite-ssg build + p
 ## 8. 维护注意
 
 - 组件库分支不在 npm 发布；版本号变更时必须同步更新 Blog `package.json` 里的 tarball 文件名与 `vendor/` 文件。
-- `ZZZLibraryUI` 是独立 git 仓库，`origin` 仍指向上游 `https://github.com/ChrisChan13/zenless-ui`，**不要误推到上游**；上游同步流程见 [`../../ZZZLibraryUI/UPSTREAM.md`](../../ZZZLibraryUI/UPSTREAM.md)。
+- `ZZZLibraryUI` 是独立 git 仓库：`origin` 指向 fork <https://github.com/YangZiyueZY/ZZZLibraryUI>，`upstream` 指向上游 <https://github.com/ChrisChan13/zenless-ui>；**不要误推到上游**；上游同步流程见 [`../../ZZZLibraryUI/UPSTREAM.md`](../../ZZZLibraryUI/UPSTREAM.md)。
 - 不要手工改 `Blog/node_modules/zenless-ui`；重新 `pnpm install` 会被 tarball 还原。
 - 已知未覆盖的无障碍项：`ZMenu` / `ZTabs` / `ZCollapse` / `ZSlider` 等组件的键盘可达性、`ZRadio / ZCheckbox / ZSwitch` 隐藏原生 input 的 `tabindex`（当前 `focus.css` 已准备 `:has(:focus-visible)` 样式）等，后续按需处理。
